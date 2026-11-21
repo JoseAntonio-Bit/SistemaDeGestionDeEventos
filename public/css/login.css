@@ -1,0 +1,129 @@
+:root {
+  --negro: #090a0f;
+  --negro-2: #11131b;
+  --noche: #0d1a3d;
+  --azul: #2f62e0;
+  --azul-claro: #7da2ff;
+  --oro: #c9a24b;
+  --oro-claro: #e8d192;
+  --marfil: #f2eee3;
+  --gris: #9a9ca8;
+}
+
+body.login-body {
+  background: var(--negro);
+  color: var(--marfil);
+  font-family: 'Figtree', system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+/* ---- Panel de marca ---- */
+.login-marca {
+  position: relative;
+  padding: 3rem;
+  background:
+    radial-gradient(120% 80% at 0% 100%, var(--noche) 0%, transparent 60%),
+    radial-gradient(80% 60% at 100% 0%, rgba(47, 98, 224, .18) 0%, transparent 60%),
+    var(--negro);
+  align-items: center;
+  justify-content: center;
+}
+.login-marca::before {          /* marco dorado fino */
+  content: "";
+  position: absolute;
+  inset: 1.75rem;
+  border: 1px solid rgba(201, 162, 75, .45);
+  pointer-events: none;
+}
+.login-marca::after {           /* segundo marco, desfasado */
+  content: "";
+  position: absolute;
+  inset: 2.25rem;
+  border: 1px solid rgba(201, 162, 75, .15);
+  pointer-events: none;
+}
+.marca-contenido { max-width: 30rem; position: relative; z-index: 1; }
+.marca-titulo {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.6rem, 4.2vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -.01em;
+  color: var(--oro-claro);
+  margin: 0 0 1.25rem;
+}
+.marca-texto { color: var(--gris); font-size: 1.05rem; line-height: 1.6; max-width: 26rem; margin: 0; }
+.marca-sello { width: 3.25rem; height: 3.25rem; margin-bottom: 2rem; }
+
+/* ---- Formulario ---- */
+.login-card { width: 100%; max-width: 25rem; }
+.login-card h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 2.2rem;
+  margin-bottom: .35rem;
+}
+.login-card .subtitulo { color: var(--gris); margin-bottom: 1.75rem; }
+
+.login-card .form-label { color: var(--marfil); font-weight: 500; font-size: .92rem; }
+.login-card .form-control {
+  background: var(--negro-2);
+  border: 1px solid #2a2d3a;
+  color: var(--marfil);
+  padding: .7rem .9rem;
+  border-radius: .35rem;
+}
+.login-card .form-control::placeholder { color: #5f6270; }
+.login-card .form-control:focus {
+  border-color: var(--oro);
+  box-shadow: 0 0 0 .2rem rgba(201, 162, 75, .22);
+  background: var(--negro-2);
+  color: var(--marfil);
+}
+.login-card .form-control.is-invalid { border-color: #e0605a; background-image: none; }
+
+.btn-ver {
+  background: var(--negro-2);
+  border: 1px solid #2a2d3a;
+  border-left: 0;
+  color: var(--gris);
+  font-size: .85rem;
+}
+.btn-ver:hover, .btn-ver:focus { color: var(--oro-claro); background: var(--negro-2); border-color: #2a2d3a; }
+.input-group:focus-within .btn-ver { border-color: var(--oro); }
+.input-group .form-control { border-right: 0; }
+
+.form-check-input { background-color: var(--negro-2); border-color: #3a3e50; }
+.form-check-input:checked { background-color: var(--azul); border-color: var(--azul); }
+.form-check-input:focus { box-shadow: 0 0 0 .2rem rgba(47, 98, 224, .3); border-color: var(--azul-claro); }
+.form-check-label { color: var(--gris); font-size: .92rem; }
+
+.btn-oro {
+  background: linear-gradient(180deg, var(--oro-claro), var(--oro));
+  border: 0;
+  color: #17130a;
+  font-weight: 600;
+  padding: .75rem 1rem;
+  border-radius: .35rem;
+}
+.btn-oro:hover, .btn-oro:focus { background: linear-gradient(180deg, #f1dda6, #d4ac52); color: #17130a; }
+.btn-oro:focus-visible { box-shadow: 0 0 0 .2rem rgba(47, 98, 224, .55); }
+.btn-oro:disabled { opacity: .45; }
+
+.alerta {
+  border-radius: .35rem;
+  padding: .75rem .95rem;
+  font-size: .92rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid;
+}
+.alerta-error { background: rgba(224, 96, 90, .09); border-color: rgba(224, 96, 90, .5); color: #f2b6b2; }
+.alerta-info  { background: rgba(47, 98, 224, .1);  border-color: rgba(125, 162, 255, .45); color: #bcd0ff; }
+.invalid-feedback { color: #f2b6b2; }
+
+.login-pie { color: #6c6f7c; font-size: .85rem; margin-top: 2rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .marca-contenido { animation: entrar .7s ease-out both; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}

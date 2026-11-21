@@ -1,0 +1,81 @@
+:root {
+  --negro: #090a0f;
+  --negro-2: #14161f;
+  --noche: #0d1a3d;
+  --azul: #2f62e0;
+  --azul-oscuro: #1c3f9e;
+  --oro: #c9a24b;
+  --oro-claro: #e8d192;
+  --fondo: #f3f4f8;
+  --texto: #1a1d29;
+  --gris: #6b6f80;
+}
+
+body.panel-body { background: var(--fondo); color: var(--texto); font-family: 'Figtree', system-ui, sans-serif; }
+.titulo-serif { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; }
+
+/* ---- Barra lateral ---- */
+.barra {
+  width: 17.5rem;
+  background: var(--negro);
+  color: #d9dbe4;
+  border-right: 1px solid rgba(201, 162, 75, .35);
+  min-height: 100vh;
+}
+.barra-marca {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 1.45rem;
+  color: var(--oro-claro);
+  border: 1px solid rgba(201, 162, 75, .5);
+  border-radius: .4rem;
+  padding: .55rem .9rem;
+  display: block;
+  text-decoration: none;
+}
+.barra-seccion { color: #8a8d9c; font-size: .9rem; padding: 0 .25rem; margin: 1.75rem 0 .5rem; }
+.barra .nav-link {
+  color: #d9dbe4;
+  border: 1px solid #272a37;
+  border-radius: .4rem;
+  padding: .6rem .9rem;
+  margin-bottom: .6rem;
+}
+.barra .nav-link:hover { border-color: var(--oro); color: var(--oro-claro); }
+.barra .nav-link.active { background: var(--oro); border-color: var(--oro); color: #17130a; font-weight: 600; }
+.barra .nav-link:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+.btn-cuenta {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #d9dbe4;
+  border: 1px solid #272a37;
+  border-radius: .4rem;
+  padding: .6rem .9rem;
+}
+.btn-cuenta:hover, .btn-cuenta.show { border-color: var(--oro); color: var(--oro-claro); background: transparent; }
+.dropdown-menu-cuenta { background: var(--negro-2); border: 1px solid rgba(201, 162, 75, .4); width: 100%; }
+.dropdown-menu-cuenta .dropdown-item { color: #d9dbe4; }
+.dropdown-menu-cuenta .dropdown-item:hover { background: rgba(201, 162, 75, .15); color: var(--oro-claro); }
+.dropdown-menu-cuenta .rol-etiqueta { color: var(--oro-claro); font-size: .85rem; }
+
+/* ---- Contenido ---- */
+.encabezado h1 { font-size: 2.4rem; margin: 0; }
+.btn-principal { background: var(--azul); border-color: var(--azul); color: #fff; }
+.btn-principal:hover { background: var(--azul-oscuro); border-color: var(--azul-oscuro); color: #fff; }
+.btn-secundario { background: #fff; border: 1px solid var(--oro); color: #6e5513; }
+.btn-secundario:hover { background: rgba(201, 162, 75, .14); border-color: var(--oro); color: #4f3c0a; }
+
+.tarjeta-dato {
+  background: #fff;
+  border: 1px solid #dfe1ea;
+  border-top: 3px solid var(--oro);
+  border-radius: .5rem;
+  padding: 1.25rem 1.4rem;
+  min-height: 9.5rem;
+}
+.tarjeta-dato .t { color: var(--gris); font-weight: 500; }
+.tarjeta-dato .v { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.6rem; font-weight: 700; color: var(--noche); line-height: 1.1; margin-top: .5rem; }
+
+@media (max-width: 991.98px) { .barra { width: 100%; min-height: auto; } }

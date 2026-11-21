@@ -1,0 +1,19 @@
+body.error-body {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(90% 70% at 50% 110%, #0d1a3d 0%, transparent 60%), #090a0f;
+  color: #f2eee3;
+  font-family: 'Figtree', system-ui, sans-serif;
+  padding: 1.5rem;
+}
+.error-caja {
+  max-width: 30rem; width: 100%; text-align: center;
+  border: 1px solid rgba(201, 162, 75, .45);
+  padding: 3rem 2rem;
+  background: rgba(17, 19, 27, .75);
+}
+.error-codigo { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 5.5rem; font-weight: 600; line-height: 1; color: #e8d192; }
+.error-caja h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; margin: .75rem 0 .5rem; }
+.error-caja p { color: #9a9ca8; margin-bottom: 1.75rem; }
+.btn-oro { background: linear-gradient(180deg, #e8d192, #c9a24b); border: 0; color: #17130a; font-weight: 600; padding: .65rem 1.4rem; border-radius: .35rem; }
+.btn-oro:hover { background: linear-gradient(180deg, #f1dda6, #d4ac52); color: #17130a; }

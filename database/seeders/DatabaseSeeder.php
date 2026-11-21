@@ -2,24 +2,39 @@
 
 namespace Database\Seeders;
 
+use App\Models\Rol;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $roles = [
+            Rol::SUPERADMINISTRADOR => 'Superadministrador',
+            Rol::ADMINISTRADOR      => 'Administrador',
+            Rol::GESTOR             => 'Gestor',
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach ($roles as $slug => $nombre) {
+            Rol::updateOrCreate(['slug' => $slug], ['nombre' => $nombre]);
+        }
+
+        // Usuarios de desarrollo. CAMBIA estas contraseñas antes de producción.
+        $usuarios = [
+            ['Super Admin', 'super@eventos.test',   Rol::SUPERADMINISTRADOR],
+            ['Administrador', 'admin@eventos.test', Rol::ADMINISTRADOR],
+            ['Gestor', 'gestor@eventos.test',       Rol::GESTOR],
+        ];
+
+        foreach ($usuarios as [$nombre, $email, $slug]) {
+            User::updateOrCreate(['email' => $email], [
+                'nombre'   => $nombre,
+                'password' => Hash::make('Cambiar123!'),
+                'rol_id'   => Rol::where('slug', $slug)->value('id'),
+                'activo'   => true,
+            ]);
+        }
     }
 }
