@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Evento extends Model
+{
+    use SoftDeletes;
+
+    public const PENDIENTE  = 'pendiente';
+    public const CONFIRMADO = 'confirmado';
+    public const FINALIZADO = 'finalizado';
+    public const CANCELADO  = 'cancelado';
+
+    /** Un evento está "activo" mientras no se haya finalizado ni cancelado. */
+    public const ESTADOS_ACTIVOS = [self::PENDIENTE, self::CONFIRMADO];
+
+    protected $fillable = [
+        'nombre', 'descripcion', 'cliente_id', 'creado_por',
+        'lugar', 'fecha_inicio', 'fecha_fin', 'estado', 'costo_total',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'fecha_inicio' => 'datetime',
+            'fecha_fin'    => 'datetime',
+            'costo_total'  => 'decimal:2',
+        ];
+    }
+
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+
+    public function creador(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
+    }
+
+    public function pagos(): HasMany
+    {
+        return $this->hasMany(Pago::class);
+    }
+
+    public function scopeActivos(Builder $q): Builder
+    {
+        return $q->whereIn('estado', self::ESTADOS_ACTIVOS);
+    }
+
+    public function etiquetaEstado(): string
+    {
+        return ucfirst($this->estado);
+    }
+
+    /** Clase de Bootstrap para la insignia del estado. */
+    public function claseEstado(): string
+    {
+        return match ($this->estado) {
+            self::PENDIENTE  => 'text-bg-warning',
+            self::CONFIRMADO => 'text-bg-primary',
+            self::FINALIZADO => 'text-bg-secondary',
+            self::CANCELADO  => 'text-bg-danger',
+            default          => 'text-bg-light',
+        };
+    }
+}

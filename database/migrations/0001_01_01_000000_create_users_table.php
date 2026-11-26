@@ -22,6 +22,8 @@ return new class extends Migration
             $table->string('password');                       // hash bcrypt, nunca texto plano
             $table->foreignId('rol_id')->constrained('roles')->restrictOnDelete();
             $table->boolean('activo')->default(true);
+            // Quién dio de alta la cuenta: superadmin -> administrador -> gestor
+            $table->foreignId('creado_por')->nullable()->constrained('users')->nullOnDelete();
             $table->unsignedTinyInteger('intentos_fallidos')->default(0);
             $table->timestamp('bloqueado_hasta')->nullable();
             $table->rememberToken();

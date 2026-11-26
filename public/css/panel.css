@@ -79,3 +79,13 @@ body.panel-body { background: var(--fondo); color: var(--texto); font-family: 'F
 .tarjeta-dato .v { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.6rem; font-weight: 700; color: var(--noche); line-height: 1.1; margin-top: .5rem; }
 
 @media (max-width: 991.98px) { .barra { width: 100%; min-height: auto; } }
+
+/* ---- Detalle en tarjetas y bloques de tabla ---- */
+.tarjeta-dato .d { color: var(--gris); font-size: .9rem; margin-top: .2rem; }
+.tarjeta-dato .v + .d { margin-top: .5rem; }
+
+.bloque { background: #fff; border: 1px solid #dfe1ea; border-radius: .5rem; padding: 1.25rem 1.4rem; height: 100%; }
+.bloque-titulo { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.5rem; color: var(--noche); margin-bottom: .75rem; }
+.bloque .table thead th { color: var(--gris); font-weight: 500; font-size: .88rem; border-bottom: 1px solid var(--oro); }
+.bloque .table td, .bloque .table th { padding-left: 0; padding-right: .75rem; }
+.bloque .table td:last-child, .bloque .table th:last-child { padding-right: 0; }
