@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Services;
+
+use App\Interfaces\IMenuService;
+use App\Models\Rol;
+use App\Models\User;
+
+class MenuService implements IMenuService
+{
+    public function para(User $usuario): array
+    {
+        $slug = $usuario->rol->slug;
+        $activa = fn (string $patron) => request()->routeIs("{$slug}.{$patron}");
+
+        $menuExtra = match ($slug) {
+            Rol::SUPERADMINISTRADOR => [
+                ['etiqueta' => 'Usuarios',  'href' => '#', 'activo' => false],
+                ['etiqueta' => 'Auditoría', 'href' => '#', 'activo' => false],
+            ],
+            Rol::ADMINISTRADOR => [
+                ['etiqueta' => 'Gestores', 'href' => '#', 'activo' => false],
+            ],
+            default => [],
+        };
+
+        return [
+            'tituloPanel' => match ($slug) {
+                Rol::SUPERADMINISTRADOR => 'Panel Superadministrador',
+                Rol::ADMINISTRADOR      => 'Panel Administrativo',
+                default                 => 'Panel de Gestión',
+            },
+            'usuario'     => $usuario,
+            'urlPanel'    => $usuario->ruta('panel'),
+            'menuGestion' => [
+                ['etiqueta' => 'Resumen General', 'href' => $usuario->ruta('panel'),         'activo' => $activa('panel')],
+                ['etiqueta' => 'Eventos',         'href' => $usuario->ruta('eventos.index'), 'activo' => $activa('eventos.*')],
+                ['etiqueta' => 'Pagos y Adeudos', 'href' => '#',                             'activo' => false],
+                ['etiqueta' => 'Agenda',          'href' => '#',                             'activo' => false],
+            ],
+            'menuExtra'   => $menuExtra,
+        ];
+    }
+}

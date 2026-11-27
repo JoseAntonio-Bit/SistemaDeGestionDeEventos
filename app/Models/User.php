@@ -77,6 +77,12 @@ class User extends Authenticatable
         };
     }
 
+    /** URL de una ruta del panel del propio rol. Ej.: $usuario->ruta('eventos.index'). */
+    public function ruta(string $nombre, mixed $parametros = []): string
+    {
+        return route($this->rol->slug . '.' . $nombre, $parametros);
+    }
+
     // ---------- Sesión / bloqueo ----------
 
     public function tieneRol(string $slug): bool

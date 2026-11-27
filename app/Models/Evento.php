@@ -20,6 +20,8 @@ class Evento extends Model
     /** Un evento está "activo" mientras no se haya finalizado ni cancelado. */
     public const ESTADOS_ACTIVOS = [self::PENDIENTE, self::CONFIRMADO];
 
+    public const ESTADOS = [self::PENDIENTE, self::CONFIRMADO, self::FINALIZADO, self::CANCELADO];
+
     protected $fillable = [
         'nombre', 'descripcion', 'cliente_id', 'creado_por',
         'lugar', 'fecha_inicio', 'fecha_fin', 'estado', 'costo_total',
@@ -52,6 +54,20 @@ class Evento extends Model
     public function scopeActivos(Builder $q): Builder
     {
         return $q->whereIn('estado', self::ESTADOS_ACTIVOS);
+    }
+
+    /** "20/12/2026 18:00 a 23:00" (o con fecha de fin si es otro día). */
+    public function rangoFechas(): string
+    {
+        $texto = $this->fecha_inicio->format('d/m/Y H:i');
+
+        if ($this->fecha_fin) {
+            $texto .= $this->fecha_fin->isSameDay($this->fecha_inicio)
+                ? ' a ' . $this->fecha_fin->format('H:i')
+                : ' a ' . $this->fecha_fin->format('d/m/Y H:i');
+        }
+
+        return $texto;
     }
 
     public function etiquetaEstado(): string

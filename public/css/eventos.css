@@ -1,0 +1,28 @@
+/* Vista de eventos */
+.filtros { background: #fff; border: 1px solid #dfe1ea; border-radius: .5rem; padding: 1rem 1.25rem; }
+.filtros .form-control, .filtros .form-select { border-color: #cfd3df; }
+.filtros .form-control:focus, .filtros .form-select:focus,
+.modal-evento .form-control:focus, .modal-evento .form-select:focus {
+  border-color: var(--oro); box-shadow: 0 0 0 .2rem rgba(201, 162, 75, .25);
+}
+
+.evento-card { background: #fff; border: 1px solid #dfe1ea; border-top: 3px solid var(--oro); border-radius: .5rem; height: 100%; display: flex; flex-direction: column; }
+.evento-card__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding: 1rem 1.25rem .5rem; }
+.evento-card__cabecera h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.6rem; color: var(--noche); margin: 0; line-height: 1.15; }
+.evento-datos { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; padding: .5rem 1.25rem 1rem; margin: 0; flex: 1; }
+.evento-datos dt { color: var(--gris); font-weight: 500; }
+.evento-datos dd { margin: 0; }
+.evento-card__pie { display: flex; justify-content: flex-end; gap: .5rem; padding: .75rem 1.25rem; border-top: 1px solid #eceef4; }
+.saldo-pendiente { color: #9a3412; font-weight: 600; }
+
+.btn-peligro { background: #fff; border: 1px solid #c0392b; color: #a52a1d; }
+.btn-peligro:hover { background: #c0392b; border-color: #c0392b; color: #fff; }
+
+.modal-evento .modal-header { border-bottom: 1px solid var(--oro); }
+.modal-evento .modal-title { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.7rem; color: var(--noche); }
+.modal-evento .modal-footer { border-top: 1px solid #eceef4; }
+.bloque-cliente-nuevo { background: #f7f5ee; border: 1px solid rgba(201, 162, 75, .5); border-radius: .4rem; padding: 1rem; }
+
+.pagination .page-link { color: var(--azul-oscuro); }
+.pagination .page-item.active .page-link { background: var(--noche); border-color: var(--noche); color: #fff; }
+.pagination .page-link:focus { box-shadow: 0 0 0 .2rem rgba(47, 98, 224, .25); }

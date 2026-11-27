@@ -9,13 +9,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ asset('css/panel.css') }}" rel="stylesheet">
+    @stack('estilos')
 </head>
 <body class="panel-body">
 <div class="d-flex flex-column flex-lg-row">
 
     {{-- Barra lateral --}}
     <aside class="barra p-3 flex-shrink-0">
-        <a href="#" class="barra-marca">{{ $tituloPanel }}</a>
+        <a href="{{ $urlPanel }}" class="barra-marca">{{ $tituloPanel }}</a>
 
         <div class="dropdown mt-3">
             <button class="btn btn-cuenta dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -60,5 +61,6 @@
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@stack('scripts')
 </body>
 </html>

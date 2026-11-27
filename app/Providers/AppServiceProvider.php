@@ -4,14 +4,20 @@ namespace App\Providers;
 
 use App\Interfaces\IAdministradorService;
 use App\Interfaces\IAuthService;
+use App\Interfaces\IEventoService;
 use App\Interfaces\IGestorService;
+use App\Interfaces\IMenuService;
 use App\Interfaces\IMetricasService;
 use App\Interfaces\ISuperadministradorService;
 use App\Services\AdministradorService;
 use App\Services\AuthService;
+use App\Services\EventoService;
 use App\Services\GestorService;
+use App\Services\MenuService;
 use App\Services\MetricasService;
 use App\Services\SuperadministradorService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(IAuthService::class, AuthService::class);
         $this->app->bind(IMetricasService::class, MetricasService::class);
+        $this->app->bind(IMenuService::class, MenuService::class);
+        $this->app->bind(IEventoService::class, EventoService::class);
         $this->app->bind(ISuperadministradorService::class, SuperadministradorService::class);
         $this->app->bind(IAdministradorService::class, AdministradorService::class);
         $this->app->bind(IGestorService::class, GestorService::class);
@@ -27,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // El layout del panel recibe menú, título y usuario sin que cada controlador los pase.
+        View::composer('layouts.panel', function ($vista) {
+            if ($usuario = Auth::user()) {
+                $vista->with(app(IMenuService::class)->para($usuario->loadMissing('rol')));
+            }
+        });
     }
 }

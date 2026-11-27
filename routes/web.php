@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdministradorController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
 use App\Http\Controllers\SuperadministradorController;
 use Illuminate\Support\Facades\Route;
@@ -17,17 +18,19 @@ Route::middleware('invitado')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Un grupo por rol: cada middleware deja pasar únicamente a su rol.
-Route::prefix('superadministrador')->name('superadministrador.')
-    ->middleware('rol.superadministrador')->group(function () {
-        Route::get('/panel', [SuperadministradorController::class, 'panel'])->name('panel');
-    });
+// Nombres de ruta: {rol}.panel, {rol}.eventos.index, {rol}.eventos.store, etc.
+$paneles = [
+    'superadministrador' => SuperadministradorController::class,
+    'administrador'      => AdministradorController::class,
+    'gestor'             => GestorController::class,
+];
 
-Route::prefix('administrador')->name('administrador.')
-    ->middleware('rol.administrador')->group(function () {
-        Route::get('/panel', [AdministradorController::class, 'panel'])->name('panel');
-    });
+foreach ($paneles as $rol => $controlador) {
+    Route::prefix($rol)->name("{$rol}.")->middleware("rol.{$rol}")->group(function () use ($rol, $controlador) {
+        Route::get('/panel', [$controlador, 'panel'])->name('panel');
 
-Route::prefix('gestor')->name('gestor.')
-    ->middleware('rol.gestor')->group(function () {
-        Route::get('/panel', [GestorController::class, 'panel'])->name('panel');
+        // El gestor no tiene ruta para eliminar eventos.
+        Route::resource('eventos', EventoController::class)
+            ->only($rol === 'gestor' ? ['index', 'store', 'update'] : ['index', 'store', 'update', 'destroy']);
     });
+}

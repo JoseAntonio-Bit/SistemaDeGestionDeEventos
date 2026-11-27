@@ -6,8 +6,5 @@ use App\Interfaces\IGestorService;
 
 class GestorService extends PanelServiceBase implements IGestorService
 {
-    protected function titulo(): string
-    {
-        return 'Panel de Gestión';
-    }
+    // El gestor usa el resumen base: sin botones extra, detalles ni desglose.
 }
