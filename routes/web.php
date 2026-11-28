@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdministradorController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
 use App\Http\Controllers\PagoController;
@@ -43,5 +44,8 @@ foreach ($paneles as $rol => $controlador) {
         // Agenda: calendario mensual y su fuente de datos (JSON).
         Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
         Route::get('agenda/eventos', [AgendaController::class, 'eventos'])->name('agenda.eventos');
+
+        // Horarios ocupados de un salón en un día (solo horas) para avisar al crear o editar eventos.
+        Route::get('disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     });
 }

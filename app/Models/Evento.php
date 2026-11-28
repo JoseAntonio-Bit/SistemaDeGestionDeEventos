@@ -23,7 +23,7 @@ class Evento extends Model
     public const ESTADOS = [self::PENDIENTE, self::CONFIRMADO, self::FINALIZADO, self::CANCELADO];
 
     protected $fillable = [
-        'nombre', 'descripcion', 'cliente_id', 'creado_por',
+        'nombre', 'descripcion', 'cliente_id', 'salon_id', 'creado_por',
         'lugar', 'fecha_inicio', 'fecha_fin', 'estado', 'costo_total',
     ];
 
@@ -39,6 +39,18 @@ class Evento extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    /** null = lugar externo (ver columna "lugar"). */
+    public function salon(): BelongsTo
+    {
+        return $this->belongsTo(Salon::class);
+    }
+
+    /** Nombre del salón o, si es un lugar externo, el texto escrito. */
+    public function lugarTexto(): string
+    {
+        return $this->salon?->nombre ?? ($this->lugar ?: 'Sin definir');
     }
 
     public function creador(): BelongsTo

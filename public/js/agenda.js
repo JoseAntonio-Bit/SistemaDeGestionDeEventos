@@ -16,12 +16,14 @@
     const $ = id => document.getElementById(id);
     const cuadricula = $('agenda-cuadricula');
     const aviso      = $('agenda-aviso');
+    const selSalon   = $('agenda-salon');
     const modal      = bootstrap.Modal.getOrCreateInstance($('modal-dia'));
 
-    let mesActual  = raiz.dataset.mes;
+    let mesActual   = raiz.dataset.mes;
+    let salonActual = raiz.dataset.salon || '';           // '' = solo mis eventos
     let datosPorDia = new Map();
-    let token = 0;                      // descarta respuestas viejas si el usuario cambia de mes rápido
-    const cache = new Map();            // 'YYYY-MM' -> eventos
+    let token = 0;                                        // descarta respuestas viejas si el usuario cambia de mes rápido
+    const cache = new Map();                              // 'YYYY-MM|salon' -> eventos
 
     // ---------- Utilidades de fecha (todo en UTC para evitar problemas de horario de verano) ----------
     const pad   = n => String(n).padStart(2, '0');
@@ -29,6 +31,7 @@
     const parse = s => { const [a, m, d] = s.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };
     const mesValido = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
     const hora  = s => s.slice(11, 16);
+    const clave = (mes, salon) => `${mes}|${salon}`;
 
     function desplazar(mes, delta) {
         const [a, m] = mes.split('-').map(Number);
@@ -86,8 +89,10 @@
 
     // ---------- Pintado ----------
     function etiqueta(e, fecha) {
-        const inicioHoy = e.inicio.slice(0, 10) === fecha;
-        return el('span', `etiqueta ev-${e.estado}`, (inicioHoy ? hora(e.inicio) + ' ' : '') + e.nombre);
+        const prefijo = e.inicio.slice(0, 10) === fecha ? hora(e.inicio) + ' ' : '';
+        return e.ocupado
+            ? el('span', 'etiqueta ev-ocupado', prefijo + 'Ocupado')
+            : el('span', `etiqueta ev-${e.estado}`, prefijo + e.nombre);
     }
 
     function celda(d, lista) {
@@ -123,14 +128,17 @@
 
     function actualizarResumen(mes, eventos) {
         const campos = { total: $('res-total'), pendiente: $('res-pendiente'), confirmado: $('res-confirmado'), finalizado: $('res-finalizado') };
-        if (!eventos) { Object.values(campos).forEach(c => { c.textContent = '…'; }); return; }
+        const ocupado = $('res-ocupado');
+        if (!eventos) { Object.values(campos).forEach(c => { c.textContent = '…'; }); ocupado.textContent = salonActual ? '…' : '—'; return; }
 
         const { primero, ultimo } = diasDelMes(mes);
         const delMes = eventos.filter(e => e.inicio.slice(0, 10) <= ultimo && (e.fin || e.inicio).slice(0, 10) >= primero);
-        campos.total.textContent = delMes.length;
+        const propios = delMes.filter(e => !e.ocupado);
+        campos.total.textContent = propios.length;
         ['pendiente', 'confirmado', 'finalizado'].forEach(est => {
-            campos[est].textContent = delMes.filter(e => e.estado === est).length;
+            campos[est].textContent = propios.filter(e => e.estado === est).length;
         });
+        ocupado.textContent = salonActual ? delMes.length - propios.length : '—';
     }
 
     // ---------- Carga de datos ----------
@@ -144,9 +152,10 @@
 
     async function cargar(mes) {
         const mio = ++token;
+        const llave = clave(mes, salonActual);
         aviso.classList.add('d-none');
 
-        const enCache = cache.get(mes);
+        const enCache = cache.get(llave);
         pintar(mes, enCache);
         actualizarResumen(mes, enCache);
         if (enCache) return;
@@ -154,13 +163,13 @@
         cuadricula.setAttribute('aria-busy', 'true');
         try {
             const { desde, hasta } = diasDelMes(mes);
-            const r = await fetch(`${URL_EVENTOS}?desde=${desde}&hasta=${hasta}`, {
+            const r = await fetch(`${URL_EVENTOS}?desde=${desde}&hasta=${hasta}` + (salonActual ? `&salon=${encodeURIComponent(salonActual)}` : ''), {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
             });
             if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error('respuesta no válida');
             const { eventos } = await r.json();
-            cache.set(mes, eventos);
+            cache.set(llave, eventos);
             if (mio !== token) return;
             pintar(mes, eventos);
             actualizarResumen(mes, eventos);
@@ -177,17 +186,23 @@
         const [a, m] = mes.split('-').map(Number);
         $('agenda-mes').textContent = MESES[m - 1];
         $('agenda-periodo').textContent = `${pad(m)}/${a}`;
-        if (empujar) history.pushState({ mes }, '', `?mes=${mes}`);
+        selSalon.value = salonActual;
+        if (empujar) history.pushState({ mes }, '', `?mes=${mes}` + (salonActual ? `&salon=${encodeURIComponent(salonActual)}` : ''));
         cargar(mes);
+    }
+
+    function leerUrl() {
+        const p = new URLSearchParams(location.search);
+        const salon = p.get('salon') || '';
+        salonActual = [...selSalon.options].some(o => o.value === salon) ? salon : '';
+        return mesValido(p.get('mes')) ? p.get('mes') : (mesValido(mesActual) ? mesActual : HOY.slice(0, 7));
     }
 
     $('agenda-anterior').addEventListener('click', () => ir(desplazar(mesActual, -1), true));
     $('agenda-siguiente').addEventListener('click', () => ir(desplazar(mesActual, 1), true));
     $('agenda-hoy').addEventListener('click', () => { if (mesActual !== HOY.slice(0, 7)) ir(HOY.slice(0, 7), true); });
-    window.addEventListener('popstate', () => {
-        const m = new URLSearchParams(location.search).get('mes');
-        ir(mesValido(m) ? m : HOY.slice(0, 7), false);
-    });
+    selSalon.addEventListener('change', () => { salonActual = selSalon.value; ir(mesActual, true); });
+    window.addEventListener('popstate', () => ir(leerUrl(), false));
 
     // ---------- Modal del día ----------
     cuadricula.addEventListener('click', ev => {
@@ -198,21 +213,24 @@
         const lista = datosPorDia.get(fecha) || [];
 
         $('titulo-dia').textContent = `Eventos del ${textoFecha(fecha, true)}`;
-        $('enlace-nuevo-dia').href = `${URL_NUEVO}&fecha=${fecha}`;
+        $('enlace-nuevo-dia').href = `${URL_NUEVO}&fecha=${fecha}` + (salonActual ? `&salon=${encodeURIComponent(salonActual)}` : '');
 
         if (!lista.length) {
             $('lista-dia').replaceChildren(el('li', 'text-muted', 'No hay eventos este día.'));
         } else {
             $('lista-dia').replaceChildren(...lista.map(e => {
-                const li = el('li', `evento-dia borde-${e.estado}`);
-                const estado = el('span', 'visually-hidden', `Estado: ${NOMBRE_ESTADO[e.estado] || e.estado}. `);
-                li.append(el('span', 'evento-dia__hora', horaEnDia(e, fecha)), estado, el('span', '', e.nombre));
+                const li = el('li', `evento-dia borde-${e.ocupado ? 'ocupado' : e.estado}`);
+                const hora_ = el('span', 'evento-dia__hora', horaEnDia(e, fecha));
+                if (e.ocupado) {
+                    li.append(hora_, el('span', 'text-muted', 'Ocupado (evento de otro equipo)'));
+                } else {
+                    li.append(hora_, el('span', 'visually-hidden', `Estado: ${NOMBRE_ESTADO[e.estado] || e.estado}. `), el('span', '', e.nombre));
+                }
                 return li;
             }));
         }
         modal.show();
     });
 
-    const mesUrl = new URLSearchParams(location.search).get('mes');
-    ir(mesValido(mesUrl) ? mesUrl : (mesValido(mesActual) ? mesActual : HOY.slice(0, 7)), false);
+    ir(leerUrl(), false);
 })();

@@ -9,8 +9,13 @@ use Illuminate\Support\Collection;
 interface IAgendaService
 {
     /**
-     * Eventos visibles para el usuario que se traslapan con el rango [$desde, $hasta].
-     * No incluye los cancelados (liberan la fecha). Ordenados por inicio.
+     * Filas listas para el calendario, ordenadas por inicio; no incluye eventos cancelados.
+     *
+     * - Sin $salonId: solo los eventos que el usuario puede ver.
+     * - Con $salonId: todos los eventos de ese salón. Los que el usuario NO puede ver se devuelven
+     *   como bloques "ocupado" con solo inicio y fin (sin id, nombre ni estado).
+     *
+     * @return Collection<int, array{id?: int, nombre?: string, estado?: string, inicio: string, fin: ?string, ocupado: bool}>
      */
-    public function eventosEntre(User $usuario, CarbonInterface $desde, CarbonInterface $hasta): Collection;
+    public function eventosEntre(User $usuario, CarbonInterface $desde, CarbonInterface $hasta, ?int $salonId = null): Collection;
 }

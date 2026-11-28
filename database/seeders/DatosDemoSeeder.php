@@ -2,29 +2,39 @@
 
 namespace Database\Seeders;
 
+use App\Interfaces\IDisponibilidadService;
 use App\Models\Cliente;
 use App\Models\Evento;
 use App\Models\Pago;
 use App\Models\Rol;
+use App\Models\Salon;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
  * Datos de ejemplo. Cada administrador y cada gestor tiene 3 clientes y 5 eventos
- * con pagos que respetan el estado (ver más abajo). Es repetible: usa una semilla fija y limpia antes.
+ * con pagos que respetan el estado (ver más abajo) y SIN choques de salón.
+ * Es repetible: usa una semilla fija y limpia antes.
  */
 class DatosDemoSeeder extends Seeder
 {
     private const NOMBRES   = ['Mariana', 'Luis', 'Fernanda', 'Carlos', 'Sofía', 'Jorge', 'Valeria', 'Ricardo', 'Daniela', 'Alejandro', 'Paola', 'Héctor', 'Regina', 'Emilio', 'Ximena', 'Andrés'];
     private const APELLIDOS = ['García', 'Hernández', 'López', 'Martínez', 'Rodríguez', 'Pérez', 'Sánchez', 'Ramírez', 'Flores', 'Torres', 'Vázquez', 'Castillo'];
     private const TIPOS     = ['Boda', 'XV años', 'Graduación', 'Cumpleaños', 'Evento corporativo', 'Bautizo', 'Aniversario', 'Posada'];
-    private const LUGARES   = ['Salón Los Arcos', 'Jardín Villa Real', 'Hacienda San Miguel', 'Terraza Imperial', 'Hotel Plaza Central', 'Casa de la Cultura'];
+    private const EXTERNOS  = ['Hotel Plaza Central', 'Casa de la Cultura', 'Casa del cliente', 'Jardín del cliente'];
     private const METODOS   = ['efectivo', 'transferencia', 'tarjeta'];
+
+    private Collection $salones;
+    private IDisponibilidadService $disponibilidad;
 
     public function run(): void
     {
         mt_srand(2026);
+
+        $this->salones = Salon::query()->activos()->orderBy('id')->get();
+        $this->disponibilidad = app(IDisponibilidadService::class);
 
         Pago::query()->delete();
         Evento::withTrashed()->forceDelete();
@@ -57,6 +67,7 @@ class DatosDemoSeeder extends Seeder
     {
         $desfase = mt_rand(-90, 75);
         $inicio  = now()->addDays($desfase)->setTime(mt_rand(12, 20), 0);
+        $fin     = $inicio->copy()->addHours(5);
         $r       = mt_rand(1, 100);
 
         $estado = match (true) {
@@ -65,6 +76,8 @@ class DatosDemoSeeder extends Seeder
             default        => $r <= 40 ? Evento::CONFIRMADO : Evento::PENDIENTE,
         };
 
+        [$salonId, $lugar] = $this->elegirLugar($estado, $inicio, $fin);
+
         $tipo  = $this->elegir(self::TIPOS);
         $costo = mt_rand(16, 120) * 500;
 
@@ -72,10 +85,11 @@ class DatosDemoSeeder extends Seeder
             'nombre'       => $tipo . ' de ' . Str::before($cliente->nombre, ' '),
             'descripcion'  => null,
             'cliente_id'   => $cliente->id,
+            'salon_id'     => $salonId,
             'creado_por'   => $creador->id,
-            'lugar'        => $this->elegir(self::LUGARES),
+            'lugar'        => $lugar,
             'fecha_inicio' => $inicio,
-            'fecha_fin'    => $inicio->copy()->addHours(5),
+            'fecha_fin'    => $fin,
             'estado'       => $estado,
             'costo_total'  => $costo,
         ]);
@@ -93,6 +107,29 @@ class DatosDemoSeeder extends Seeder
         };
 
         $this->registrarPagos($evento, $creador, $costo, $porcentaje, $inicio);
+    }
+
+    /**
+     * ~75 % de los eventos van en un salón registrado (si está libre); el resto, en un lugar externo.
+     * Los cancelados no bloquean, así que no se revisa su disponibilidad.
+     *
+     * @return array{0: ?int, 1: ?string} [salon_id, lugar]
+     */
+    private function elegirLugar(string $estado, $inicio, $fin): array
+    {
+        if ($this->salones->isNotEmpty() && mt_rand(1, 100) <= 75) {
+            $desde = mt_rand(0, $this->salones->count() - 1);
+
+            for ($i = 0; $i < $this->salones->count(); $i++) {
+                $salon = $this->salones[($desde + $i) % $this->salones->count()];
+
+                if ($estado === Evento::CANCELADO || $this->disponibilidad->conflictos($salon, $inicio, $fin)->isEmpty()) {
+                    return [$salon->id, null];
+                }
+            }
+        }
+
+        return [null, $this->elegir(self::EXTERNOS)];
     }
 
     private function registrarPagos(Evento $evento, User $creador, int $costo, int $porcentaje, $inicio): void

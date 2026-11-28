@@ -16,10 +16,12 @@
         $urlCrear       = $usuario->ruta('eventos.store');
         $urlInicial     = $editandoAhora ? $usuario->ruta('eventos.update', $idAnterior) : $urlCrear;
 
-        // Viene de la agenda: ?nuevo=1&fecha=YYYY-MM-DD precarga el inicio del evento.
+        // Viene de la agenda: ?nuevo=1&fecha=YYYY-MM-DD&salon=ID precarga fecha y salón.
         $f = request('fecha');
         $fechaPrefill = is_string($f) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $f, $m)
             && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $f : null;
+        $s = request('salon');
+        $salonPrefill = is_string($s) && ctype_digit($s) && $salones->contains('id', (int) $s) ? (int) $s : null;
     @endphp
 
     <div class="encabezado d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -77,6 +79,7 @@
                         'cliente_id'   => $evento->cliente_id,
                         'fecha_inicio' => $evento->fecha_inicio->format('Y-m-d\TH:i'),
                         'fecha_fin'    => $evento->fecha_fin?->format('Y-m-d\TH:i'),
+                        'salon_id'     => $evento->salon_id ?? 'externo',
                         'lugar'        => $evento->lugar,
                         'descripcion'  => $evento->descripcion,
                         'estado'       => $evento->estado,
@@ -94,7 +97,7 @@
                         <dl class="evento-datos">
                             <dt>Cliente</dt><dd>{{ $evento->cliente->nombre }}</dd>
                             <dt>Fecha</dt><dd>{{ $evento->rangoFechas() }}</dd>
-                            <dt>Lugar</dt><dd>{{ $evento->lugar ?: 'Sin definir' }}</dd>
+                            <dt>Lugar</dt><dd>{{ $evento->lugarTexto() }}@unless ($evento->salon_id) <span class="text-muted">(externo)</span>@endunless</dd>
                             <dt>Costo</dt><dd>${{ number_format($evento->costo_total, 2) }}</dd>
                             <dt>Pagado</dt><dd>${{ number_format($pagado, 2) }}</dd>
                             <dt>Saldo</dt>
@@ -197,17 +200,31 @@
                             @error('fecha_inicio') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
-                            <label for="fecha_fin" class="form-label">Fin (opcional)</label>
+                            <label for="fecha_fin" class="form-label">Fin</label>
                             <input type="datetime-local" id="fecha_fin" name="fecha_fin" value="{{ old('fecha_fin') }}"
-                                   class="form-control @error('fecha_fin') is-invalid @enderror">
+                                   class="form-control @error('fecha_fin') is-invalid @enderror" required>
                             @error('fecha_fin') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
-                        <div class="col-12">
-                            <label for="lugar" class="form-label">Lugar (opcional)</label>
+                        <div class="col-md-6">
+                            <label for="salon_id" class="form-label">Salón</label>
+                            <select id="salon_id" name="salon_id" class="form-select @error('salon_id') is-invalid @enderror" required>
+                                <option value="">Selecciona un salón</option>
+                                @foreach ($salones as $salon)
+                                    <option value="{{ $salon->id }}" @selected((string) old('salon_id') === (string) $salon->id)>{{ $salon->nombre }}</option>
+                                @endforeach
+                                <option value="externo" @selected(old('salon_id') === 'externo')>Lugar externo (otro lugar)</option>
+                            </select>
+                            @error('salon_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-md-6 {{ old('salon_id') === 'externo' ? '' : 'd-none' }}" id="bloque-lugar">
+                            <label for="lugar" class="form-label">¿Dónde será?</label>
                             <input type="text" id="lugar" name="lugar" value="{{ old('lugar') }}" maxlength="255"
-                                   class="form-control @error('lugar') is-invalid @enderror">
+                                   class="form-control @error('lugar') is-invalid @enderror" placeholder="Dirección o nombre del lugar">
                             @error('lugar') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-12 mt-0">
+                            <div class="form-text" id="nota-disponibilidad" aria-live="polite"></div>
                         </div>
 
                         <div class="col-md-6">
@@ -256,7 +273,7 @@
                     </div>
                     <div class="modal-body">
                         <p class="mb-1">Vas a eliminar <strong id="eliminar-nombre"></strong>.</p>
-                        <p class="text-muted mb-0">Dejará de aparecer en el sistema, pero su historial de pagos se conserva.</p>
+                        <p class="text-muted mb-0">Dejará de aparecer en el sistema y liberará su salón, pero su historial de pagos se conserva.</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secundario" data-bs-dismiss="modal">Cancelar</button>
@@ -279,10 +296,14 @@
     const titulo      = document.getElementById('titulo-modal');
     const selCliente  = document.getElementById('cliente_id');
     const bloqueNuevo = document.getElementById('bloque-cliente-nuevo');
+    const selSalon    = document.getElementById('salon_id');
+    const bloqueLugar = document.getElementById('bloque-lugar');
+    const nota        = document.getElementById('nota-disponibilidad');
     const urlCrear    = @json($urlCrear);
+    const urlDisp     = @json($usuario->ruta('disponibilidad.index'));
 
     const campos = ['nombre', 'cliente_id', 'cliente_nombre', 'cliente_email', 'cliente_telefono',
-                    'fecha_inicio', 'fecha_fin', 'lugar', 'estado', 'costo_total', 'descripcion'];
+                    'fecha_inicio', 'fecha_fin', 'salon_id', 'lugar', 'estado', 'costo_total', 'descripcion'];
 
     function limpiarErrores() {
         form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
@@ -293,12 +314,72 @@
         bloqueNuevo.classList.toggle('d-none', selCliente.value !== 'nuevo');
     }
 
+    function mostrarLugar() {
+        bloqueLugar.classList.toggle('d-none', selSalon.value !== 'externo');
+    }
+
+    // ---------- Aviso de disponibilidad (informativo; el servidor es quien decide) ----------
+    let tokenDisp = 0;
+
+    function hh(s) { return s.slice(11, 16); }
+
+    function pintarDisponibilidad(d) {
+        if (!d.ocupado.length) {
+            nota.className = 'form-text text-success';
+            nota.textContent = 'El salón está libre ese día.';
+            return;
+        }
+
+        const lista = d.ocupado.map(o => o.inicio.slice(0, 10) === o.fin.slice(0, 10)
+            ? `${hh(o.inicio)}–${hh(o.fin)}`
+            : `${o.inicio.slice(8, 10)}/${o.inicio.slice(5, 7)} ${hh(o.inicio)} – ${o.fin.slice(8, 10)}/${o.fin.slice(5, 7)} ${hh(o.fin)}`
+        ).join(', ');
+
+        const margen = d.margen_minutos * 60000;
+        const ini = new Date(form.elements['fecha_inicio'].value);
+        const fin = new Date(form.elements['fecha_fin'].value);
+        const choca = !isNaN(ini) && !isNaN(fin) && d.ocupado.some(o =>
+            ini.getTime() < new Date(o.fin.replace(' ', 'T')).getTime() + margen &&
+            fin.getTime() > new Date(o.inicio.replace(' ', 'T')).getTime() - margen);
+
+        nota.className = 'form-text' + (choca ? ' text-danger fw-semibold' : '');
+        nota.textContent = `Horarios ocupados ese día: ${lista}.` + (choca ? ' Tu horario se empalma.' : '');
+    }
+
+    async function consultarDisponibilidad() {
+        const salon = selSalon.value;
+        const inicio = form.elements['fecha_inicio'].value;
+        nota.className = 'form-text';
+        nota.textContent = '';
+        if (!salon || salon === 'externo' || !inicio) return;
+
+        const mio = ++tokenDisp;
+        const excluir = modo.value === 'editar' ? eventoId.value : '';
+        try {
+            const r = await fetch(`${urlDisp}?salon=${encodeURIComponent(salon)}&fecha=${inicio.slice(0, 10)}` +
+                (excluir ? `&excluir=${encodeURIComponent(excluir)}` : ''), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!r.ok) throw new Error();
+            const datos = await r.json();
+            if (mio === tokenDisp) pintarDisponibilidad(datos);
+        } catch (e) {
+            if (mio === tokenDisp) nota.textContent = 'No se pudo consultar la disponibilidad del salón.';
+        }
+    }
+
     function rellenar(valores) {
         campos.forEach(c => { form.elements[c].value = valores[c] ?? ''; });
         mostrarBloqueCliente();
+        mostrarLugar();
+        consultarDisponibilidad();
     }
 
     selCliente.addEventListener('change', mostrarBloqueCliente);
+    selSalon.addEventListener('change', () => { mostrarLugar(); consultarDisponibilidad(); });
+    form.elements['fecha_inicio'].addEventListener('change', consultarDisponibilidad);
+    form.elements['fecha_fin'].addEventListener('change', consultarDisponibilidad);
 
     document.getElementById('btn-nuevo').addEventListener('click', () => {
         limpiarErrores();
@@ -314,12 +395,12 @@
     document.querySelectorAll('[data-editar]').forEach(btn => btn.addEventListener('click', () => {
         const e = JSON.parse(btn.dataset.evento);
         limpiarErrores();
-        rellenar(e);
         form.action = e.url;
         metodo.disabled = false;
         modo.value = 'editar';
         eventoId.value = e.url.split('/').pop();
         titulo.textContent = 'Modificar evento';
+        rellenar(e);
         modalEvento.show();
     }));
 
@@ -336,7 +417,13 @@
     @if ($abrirModal)
         @if (! $errors->any() && $fechaPrefill)
             form.elements['fecha_inicio'].value = @json($fechaPrefill . 'T18:00');
+            form.elements['fecha_fin'].value = @json($fechaPrefill . 'T23:00');
         @endif
+        @if (! $errors->any() && $salonPrefill)
+            form.elements['salon_id'].value = @json((string) $salonPrefill);
+        @endif
+        mostrarLugar();
+        consultarDisponibilidad();
         modalEvento.show();
     @endif
 })();

@@ -17,7 +17,7 @@
         <div class="col-12 col-xxl-9">
             <section class="agenda" id="agenda" aria-label="Calendario de eventos"
                      data-url-eventos="{{ $urlEventos }}" data-url-nuevo="{{ $urlNuevo }}"
-                     data-hoy="{{ $hoy }}" data-mes="{{ $mes }}">
+                     data-hoy="{{ $hoy }}" data-mes="{{ $mes }}" data-salon="{{ $salon }}">
 
                 <div class="agenda-cabecera">
                     <div aria-live="polite" class="d-flex align-items-baseline gap-2">
@@ -28,6 +28,16 @@
                     <span class="agenda-linea" aria-hidden="true"></span>
                     <button type="button" class="agenda-flecha" id="agenda-siguiente" aria-label="Mes siguiente">&rarr;</button>
                     <span class="agenda-periodo" id="agenda-periodo"></span>
+                </div>
+
+                <div class="selector-salon d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <label for="agenda-salon" class="mb-0">Ver ocupación de:</label>
+                    <select id="agenda-salon" class="form-select form-select-sm w-auto">
+                        <option value="">Mis eventos</option>
+                        @foreach ($salones as $s)
+                            <option value="{{ $s->id }}" @selected((string) $salon === (string) $s->id)>{{ $s->nombre }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="alert alert-danger d-none" id="agenda-aviso" role="alert"></div>
@@ -49,11 +59,13 @@
                     <dt>Pendientes</dt><dd id="res-pendiente">…</dd>
                     <dt>Confirmados</dt><dd id="res-confirmado">…</dd>
                     <dt>Finalizados</dt><dd id="res-finalizado">…</dd>
+                    <dt>Ocupado por otros</dt><dd id="res-ocupado">—</dd>
                 </dl>
                 <ul class="leyenda">
                     <li><i class="ev-pendiente"></i>Pendiente (sin concretar)</li>
                     <li><i class="ev-confirmado"></i>Confirmado</li>
                     <li><i class="ev-finalizado"></i>Finalizado</li>
+                    <li><i class="ev-ocupado"></i>Ocupado por otro equipo (al elegir un salón)</li>
                 </ul>
                 <p class="text-muted small mt-3 mb-0">Los eventos cancelados no se muestran.</p>
             </section>

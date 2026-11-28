@@ -2,16 +2,24 @@
 
 namespace App\Services;
 
+use App\Interfaces\IDisponibilidadService;
 use App\Interfaces\IEventoService;
 use App\Models\Cliente;
 use App\Models\Evento;
+use App\Models\Salon;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EventoService implements IEventoService
 {
+    public function __construct(private readonly IDisponibilidadService $disponibilidad)
+    {
+    }
+
     public function listar(User $usuario, ?string $buscar, ?string $estado, int $porPagina = 10): LengthAwarePaginator
     {
         $ids = $usuario->idsVisibles();
@@ -20,7 +28,7 @@ class EventoService implements IEventoService
             ->when($ids !== null, fn ($q) => $q->whereIn('creado_por', $ids))
             ->when($buscar, fn ($q) => $q->where('nombre', 'like', "%{$buscar}%"))
             ->when($estado, fn ($q) => $q->where('estado', $estado))
-            ->with(['cliente:id,nombre', 'creador:id,nombre'])
+            ->with(['cliente:id,nombre', 'creador:id,nombre', 'salon:id,nombre'])
             ->withSum('pagos', 'monto')
             ->orderByDesc('fecha_inicio')
             ->paginate($porPagina)
@@ -40,8 +48,12 @@ class EventoService implements IEventoService
     public function crear(User $usuario, array $datos): Evento
     {
         return DB::transaction(function () use ($usuario, $datos) {
+            $campos = $this->camposDelEvento($datos);
+
+            $this->verificarDisponibilidad($usuario, $campos, null);
+
             return Evento::create([
-                ...$this->camposDelEvento($datos),
+                ...$campos,
                 'cliente_id' => $this->resolverCliente($usuario, $datos),
                 'creado_por' => $usuario->id,
             ]);
@@ -51,10 +63,19 @@ class EventoService implements IEventoService
     public function actualizar(User $usuario, Evento $evento, array $datos): Evento
     {
         return DB::transaction(function () use ($usuario, $evento, $datos) {
-            $evento->update([
-                ...$this->camposDelEvento($datos),
-                'cliente_id' => $this->resolverCliente($usuario, $datos),
-            ]);
+            $evento->fill($this->camposDelEvento($datos));
+
+            // Solo se revisa el choque si cambió algo que afecta la agenda (o si se reactiva un evento cancelado);
+            // así no se bloquea una edición cualquiera (p. ej. del costo) por un choque que ya existía.
+            $cambioAgenda = $evento->isDirty(['salon_id', 'fecha_inicio', 'fecha_fin'])
+                || ($evento->getOriginal('estado') === Evento::CANCELADO && $evento->estado !== Evento::CANCELADO);
+
+            if ($cambioAgenda) {
+                $this->verificarDisponibilidad($usuario, $evento->only(['salon_id', 'fecha_inicio', 'fecha_fin', 'estado']), $evento);
+            }
+
+            $evento->cliente_id = $this->resolverCliente($usuario, $datos);
+            $evento->save();
 
             return $evento;
         });
@@ -67,15 +88,63 @@ class EventoService implements IEventoService
 
     private function camposDelEvento(array $datos): array
     {
+        $esSalon = $datos['salon_id'] !== 'externo';
+
         return [
             'nombre'       => $datos['nombre'],
             'descripcion'  => $datos['descripcion'] ?? null,
-            'lugar'        => $datos['lugar'] ?? null,
+            'salon_id'     => $esSalon ? (int) $datos['salon_id'] : null,
+            'lugar'        => $esSalon ? null : $datos['lugar'],
             'fecha_inicio' => $datos['fecha_inicio'],
-            'fecha_fin'    => $datos['fecha_fin'] ?? null,
+            'fecha_fin'    => $datos['fecha_fin'],
             'estado'       => $datos['estado'],
             'costo_total'  => $datos['costo_total'],
         ];
+    }
+
+    /**
+     * Rechaza el evento si el salón ya está ocupado en ese horario.
+     * Los eventos de lugar externo y los cancelados no se validan.
+     * Se bloquea la fila del salón dentro de la transacción para que dos altas simultáneas no se pisen.
+     */
+    private function verificarDisponibilidad(User $usuario, array $campos, ?Evento $actual): void
+    {
+        if (empty($campos['salon_id']) || $campos['estado'] === Evento::CANCELADO) {
+            return;
+        }
+
+        $salon = Salon::query()->lockForUpdate()->findOrFail($campos['salon_id']);
+
+        $choques = $this->disponibilidad->conflictos(
+            $salon,
+            Carbon::parse($campos['fecha_inicio']),
+            Carbon::parse($campos['fecha_fin']),
+            $actual?->id,
+        );
+
+        if ($choques->isNotEmpty()) {
+            throw ValidationException::withMessages(['salon_id' => $this->mensajeChoque($usuario, $salon, $choques)]);
+        }
+    }
+
+    /** El nombre del evento que choca solo se muestra si el usuario puede verlo. */
+    private function mensajeChoque(User $usuario, Salon $salon, Collection $choques): string
+    {
+        $ids     = $usuario->idsVisibles();
+        $primero = $choques->first();
+        $visible = $ids === null || in_array($primero->creado_por, $ids, true);
+
+        $mensaje = "El salón «{$salon->nombre}» ya está ocupado ({$primero->rangoFechas()}) por "
+            . ($visible ? "«{$primero->nombre}»" : 'otro evento') . '.';
+
+        if ($choques->count() > 1) {
+            $mensaje .= ' Hay ' . $choques->count() . ' eventos que se empalman en ese horario.';
+        }
+        if ($salon->margen_minutos > 0) {
+            $mensaje .= " Se requieren {$salon->margen_minutos} min de margen entre eventos.";
+        }
+
+        return $mensaje;
     }
 
     /** Devuelve el id del cliente elegido o crea uno nuevo si se pidió "nuevo". */

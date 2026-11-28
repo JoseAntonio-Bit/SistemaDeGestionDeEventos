@@ -65,3 +65,9 @@
   .dia__contador { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .3rem; background: var(--noche); color: #fff; border-radius: 1rem; font-size: .75rem; }
   .evento-dia { flex-direction: column; gap: .1rem; }
 }
+
+/* Ocupación de un salón: eventos de otros equipos (sin datos, solo horario) */
+.selector-salon label { font-weight: 500; color: var(--noche); }
+.selector-salon .form-select:focus { border-color: var(--oro); box-shadow: 0 0 0 .2rem rgba(201, 162, 75, .25); }
+.ev-ocupado { background: repeating-linear-gradient(45deg, #e4e6ee, #e4e6ee 6px, #d3d6e2 6px, #d3d6e2 12px); color: #444857; }
+.borde-ocupado { border-color: #9a9ca8; }

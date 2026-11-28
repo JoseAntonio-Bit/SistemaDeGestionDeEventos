@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\EventoRequest;
 use App\Interfaces\IEventoService;
+use App\Interfaces\ISalonService;
 use App\Models\Evento;
 use App\Models\Rol;
 use Illuminate\Contracts\View\View;
@@ -18,8 +19,10 @@ use Illuminate\Support\Facades\Gate;
  */
 class EventoController extends Controller
 {
-    public function __construct(private readonly IEventoService $servicio)
-    {
+    public function __construct(
+        private readonly IEventoService $servicio,
+        private readonly ISalonService $salones,
+    ) {
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -42,6 +45,7 @@ class EventoController extends Controller
             'usuario'        => $usuario,
             'eventos'        => $eventos,
             'clientes'       => $this->servicio->clientesDisponibles($usuario),
+            'salones'        => $this->salones->activos(),
             'estados'        => Evento::ESTADOS,
             'buscar'         => $buscar,
             'estado'         => $estado,
