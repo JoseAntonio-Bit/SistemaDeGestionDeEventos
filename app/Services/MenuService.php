@@ -35,7 +35,7 @@ class MenuService implements IMenuService
             'menuGestion' => [
                 ['etiqueta' => 'Resumen General', 'href' => $usuario->ruta('panel'),         'activo' => $activa('panel')],
                 ['etiqueta' => 'Eventos',         'href' => $usuario->ruta('eventos.index'), 'activo' => $activa('eventos.*')],
-                ['etiqueta' => 'Pagos y Adeudos', 'href' => '#',                             'activo' => false],
+                ['etiqueta' => 'Pagos y Adeudos', 'href' => $usuario->ruta('pagos.index'),   'activo' => $activa('pagos.*')],
                 ['etiqueta' => 'Agenda',          'href' => '#',                             'activo' => false],
             ],
             'menuExtra'   => $menuExtra,

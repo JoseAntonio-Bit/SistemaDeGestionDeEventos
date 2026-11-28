@@ -9,6 +9,7 @@ use App\Models\User;
 /**
  * - Todos los roles: ver, crear y editar los eventos que pueden ver.
  * - Solo superadministrador y administrador: eliminar.
+ * - Todos los roles: registrar pagos de los eventos que pueden ver.
  * "Pueden ver" = User::idsVisibles() (propios y, para el administrador, los de sus gestores).
  */
 class EventoPolicy
@@ -39,6 +40,12 @@ class EventoPolicy
         }
 
         return $evento === null || $this->visible($usuario, $evento);
+    }
+
+    /** Registrar pagos de un evento: cualquier rol, mientras pueda ver ese evento. */
+    public function registrarPago(User $usuario, Evento $evento): bool
+    {
+        return $this->visible($usuario, $evento);
     }
 
     private function visible(User $usuario, Evento $evento): bool

@@ -1,5 +1,5 @@
 @if ($paginator->hasPages())
-    <nav aria-label="Paginación de eventos">
+    <nav aria-label="Paginación">
         <ul class="pagination justify-content-center mb-0">
             @if ($paginator->onFirstPage())
                 <li class="page-item disabled"><span class="page-link">Anterior</span></li>

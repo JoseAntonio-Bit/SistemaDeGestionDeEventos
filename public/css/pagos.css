@@ -1,0 +1,17 @@
+/* Vista de pagos y adeudos (reutiliza eventos.css para tarjetas, filtros y modales) */
+.resumen-pagos .chip { background: #fff; border: 1px solid #dfe1ea; border-left: 3px solid var(--oro); border-radius: .5rem; padding: .75rem 1.1rem; }
+.resumen-pagos .chip .t { color: var(--gris); font-size: .9rem; }
+.resumen-pagos .chip .v { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.9rem; color: var(--noche); line-height: 1.1; }
+
+.pestanas .nav-link { color: var(--noche); border-radius: .4rem .4rem 0 0; }
+.pestanas .nav-link.active { color: #17130a; background: #fff; border-color: #dfe1ea #dfe1ea #fff; border-top: 3px solid var(--oro); font-weight: 600; }
+
+.deuda { font-size: 1.15rem; font-weight: 700; color: #9a3412; }
+.progreso { height: .5rem; background: #e8eaf1; margin: 0 1.25rem .9rem; border-radius: 1rem; }
+.progreso .progress-bar { background: var(--azul); }
+
+.pago-resumen { background: #f7f5ee; border: 1px solid rgba(201, 162, 75, .5); border-radius: .4rem; padding: .9rem 1rem; }
+.pago-resumen dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; }
+.pago-resumen dt { color: var(--gris); font-weight: 500; }
+.pago-resumen dd { margin: 0; }
+#nota-restante { min-height: 1.4rem; }

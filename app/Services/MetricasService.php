@@ -32,7 +32,7 @@ class MetricasService implements IMetricasService
             ->whereColumn('pagos.evento_id', 'eventos.id');
 
         $porEvento = $this->eventos($ids)
-            ->where('estado', '!=', Evento::CANCELADO)
+            ->where('estado', Evento::CONFIRMADO)   // misma regla que la lista de adeudos
             ->select('eventos.id', 'eventos.costo_total')
             ->selectSub($pagado, 'pagado');
 

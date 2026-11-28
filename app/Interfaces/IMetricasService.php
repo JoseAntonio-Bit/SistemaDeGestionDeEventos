@@ -13,7 +13,7 @@ interface IMetricasService
     /** Dinero efectivamente cobrado (suma de pagos). */
     public function ingresos(?array $ids): float;
 
-    /** Saldo pendiente de eventos no cancelados (costo - pagado). */
+    /** Saldo pendiente (costo - pagado) de los eventos confirmados. */
     public function porCobrar(?array $ids): float;
 
     public function eventosActivos(?array $ids): int;

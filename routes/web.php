@@ -4,6 +4,7 @@ use App\Http\Controllers\AdministradorController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
+use App\Http\Controllers\PagoController;
 use App\Http\Controllers\SuperadministradorController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,5 +33,10 @@ foreach ($paneles as $rol => $controlador) {
         // El gestor no tiene ruta para eliminar eventos.
         Route::resource('eventos', EventoController::class)
             ->only($rol === 'gestor' ? ['index', 'store', 'update'] : ['index', 'store', 'update', 'destroy']);
+
+        // Pagos y adeudos: lista de adeudos / historial y registro manual de pagos.
+        Route::get('pagos', [PagoController::class, 'index'])->name('pagos.index');
+        Route::post('pagos/{evento}', [PagoController::class, 'store'])->name('pagos.store');
+        Route::put('pagos/{pago}', [PagoController::class, 'update'])->name('pagos.update');
     });
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * Datos de ejemplo. Cada administrador y cada gestor tiene 3 clientes y 5 eventos
- * con pagos parciales o totales. Es repetible: usa una semilla fija y limpia antes.
+ * con pagos que respetan el estado (ver más abajo). Es repetible: usa una semilla fija y limpia antes.
  */
 class DatosDemoSeeder extends Seeder
 {
@@ -60,7 +60,7 @@ class DatosDemoSeeder extends Seeder
         $r       = mt_rand(1, 100);
 
         $estado = match (true) {
-            $desfase < 0   => $r <= 15 ? Evento::CANCELADO : Evento::FINALIZADO,
+            $desfase < 0   => $r <= 15 ? Evento::CANCELADO : ($r <= 75 ? Evento::FINALIZADO : Evento::CONFIRMADO),
             $desfase <= 30 => $r <= 70 ? Evento::CONFIRMADO : Evento::PENDIENTE,
             default        => $r <= 40 ? Evento::CONFIRMADO : Evento::PENDIENTE,
         };
@@ -80,11 +80,15 @@ class DatosDemoSeeder extends Seeder
             'costo_total'  => $costo,
         ]);
 
-        // Porcentaje del costo que ya se pagó según el estado
+        // Porcentaje del costo que ya se pagó según el estado:
+        //  - finalizado: siempre liquidado
+        //  - confirmado: con saldo (si ya pasó la fecha, es un adeudo vencido)
+        //  - pendiente: aún sin concretar, sin pagos
+        //  - cancelado: a veces conserva un anticipo
         $porcentaje = match ($estado) {
-            Evento::FINALIZADO => mt_rand(1, 100) <= 60 ? 100 : mt_rand(55, 90),
-            Evento::CONFIRMADO => mt_rand(30, 70),
-            Evento::PENDIENTE  => mt_rand(1, 100) <= 50 ? 0 : mt_rand(10, 25),
+            Evento::FINALIZADO => 100,
+            Evento::CONFIRMADO => $desfase < 0 ? mt_rand(40, 90) : (mt_rand(1, 100) <= 15 ? 100 : mt_rand(30, 70)),
+            Evento::PENDIENTE  => 0,
             Evento::CANCELADO  => mt_rand(1, 100) <= 40 ? mt_rand(20, 30) : 0,
         };
 
