@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Interfaces\IAdministradorService;
+use App\Interfaces\IAgendaService;
 use App\Interfaces\IAuthService;
 use App\Interfaces\IEventoService;
 use App\Interfaces\IGestorService;
@@ -11,6 +12,7 @@ use App\Interfaces\IMetricasService;
 use App\Interfaces\IPagoService;
 use App\Interfaces\ISuperadministradorService;
 use App\Services\AdministradorService;
+use App\Services\AgendaService;
 use App\Services\AuthService;
 use App\Services\EventoService;
 use App\Services\GestorService;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(IMenuService::class, MenuService::class);
         $this->app->bind(IEventoService::class, EventoService::class);
         $this->app->bind(IPagoService::class, PagoService::class);
+        $this->app->bind(IAgendaService::class, AgendaService::class);
         $this->app->bind(ISuperadministradorService::class, SuperadministradorService::class);
         $this->app->bind(IAdministradorService::class, AdministradorService::class);
         $this->app->bind(IGestorService::class, GestorService::class);

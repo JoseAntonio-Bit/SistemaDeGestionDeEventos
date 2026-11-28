@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdministradorController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
@@ -38,5 +39,9 @@ foreach ($paneles as $rol => $controlador) {
         Route::get('pagos', [PagoController::class, 'index'])->name('pagos.index');
         Route::post('pagos/{evento}', [PagoController::class, 'store'])->name('pagos.store');
         Route::put('pagos/{pago}', [PagoController::class, 'update'])->name('pagos.update');
+
+        // Agenda: calendario mensual y su fuente de datos (JSON).
+        Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+        Route::get('agenda/eventos', [AgendaController::class, 'eventos'])->name('agenda.eventos');
     });
 }

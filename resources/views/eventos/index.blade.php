@@ -15,6 +15,11 @@
         $abrirModal     = ($errors->any() && old('_modo')) || request()->boolean('nuevo');
         $urlCrear       = $usuario->ruta('eventos.store');
         $urlInicial     = $editandoAhora ? $usuario->ruta('eventos.update', $idAnterior) : $urlCrear;
+
+        // Viene de la agenda: ?nuevo=1&fecha=YYYY-MM-DD precarga el inicio del evento.
+        $f = request('fecha');
+        $fechaPrefill = is_string($f) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $f, $m)
+            && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $f : null;
     @endphp
 
     <div class="encabezado d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -329,6 +334,9 @@
     }
 
     @if ($abrirModal)
+        @if (! $errors->any() && $fechaPrefill)
+            form.elements['fecha_inicio'].value = @json($fechaPrefill . 'T18:00');
+        @endif
         modalEvento.show();
     @endif
 })();

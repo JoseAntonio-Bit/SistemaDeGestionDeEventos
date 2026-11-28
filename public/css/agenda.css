@@ -1,0 +1,67 @@
+/* Agenda: calendario mensual */
+.agenda { background: #fff; border: 1px solid #dfe1ea; border-radius: .5rem; padding: 1.25rem; }
+
+.agenda-cabecera {
+  display: flex; align-items: center; gap: .6rem;
+  border-top: 2px solid var(--noche); border-bottom: 1px solid #cfd3df;
+  padding: .65rem 0; margin-bottom: .9rem;
+}
+.agenda-mes { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 2.1rem; line-height: 1; letter-spacing: .02em; text-transform: uppercase; color: var(--noche); margin: 0; }
+.agenda-periodo { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.9rem; line-height: 1; color: var(--noche); }
+.agenda-linea { flex: 1; height: 1px; background: var(--noche); opacity: .5; min-width: .5rem; }
+.agenda-flecha {
+  width: 2.4rem; height: 2.4rem; display: inline-grid; place-items: center; flex: none;
+  background: #fff; border: 1px solid var(--oro); border-radius: .4rem; color: var(--noche); font-size: 1.1rem; line-height: 1;
+}
+.agenda-flecha:hover { background: rgba(201, 162, 75, .16); }
+.agenda-flecha:focus-visible, .dia:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+.agenda-semana, .agenda-cuadricula { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.agenda-semana div { background: var(--negro); color: var(--oro-claro); text-align: center; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; padding: .5rem .25rem; }
+.agenda-cuadricula { border-left: 1px solid #dfe1ea; border-top: 1px solid #dfe1ea; transition: opacity .15s; }
+.agenda-cuadricula[aria-busy="true"] { opacity: .55; }
+
+.dia {
+  display: flex; flex-direction: column; align-items: stretch; gap: .25rem; text-align: left;
+  min-height: 7.2rem; padding: .35rem; background: #fff; color: var(--texto);
+  border: 0; border-right: 1px solid #dfe1ea; border-bottom: 1px solid #dfe1ea; cursor: pointer; min-width: 0;
+}
+.dia:hover { background: #fbf8ee; }
+.dia--fin { background: #f0f1f5; }
+.dia--fin:hover { background: #ece8d8; }
+.dia--otro .dia__num { color: #a9acb8; }
+.dia__num { font-size: .85rem; font-weight: 500; width: 1.7rem; height: 1.7rem; display: inline-grid; place-items: center; }
+.dia--hoy .dia__num { background: var(--oro); color: #17130a; border-radius: 50%; font-weight: 700; }
+.dia__etiquetas { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.dia__mas { font-size: .75rem; color: var(--gris); padding-left: .25rem; }
+.dia__contador { display: none; }
+
+.etiqueta { display: block; font-size: .76rem; border-radius: .3rem; padding: .1rem .4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-pendiente  { background: #f1e2ad; color: #4a3a08; }
+.ev-confirmado { background: var(--azul); color: #fff; }
+.ev-finalizado { background: #6b6f80; color: #fff; }
+
+/* Modal del día */
+.lista-dia { list-style: none; margin: 0; padding: 0; }
+.evento-dia { display: flex; gap: .9rem; align-items: baseline; padding: .6rem .8rem; margin-bottom: .5rem; background: #f7f8fb; border-left: 4px solid; border-radius: .3rem; }
+.evento-dia__hora { min-width: 8.5rem; font-weight: 600; color: var(--noche); }
+.borde-pendiente  { border-color: var(--oro); }
+.borde-confirmado { border-color: var(--azul); }
+.borde-finalizado { border-color: #6b6f80; }
+
+/* Resumen y leyenda */
+.resumen-mes dl { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin: 0 0 1rem; }
+.resumen-mes dt { font-weight: 500; color: var(--gris); }
+.resumen-mes dd { margin: 0; font-weight: 700; color: var(--noche); text-align: right; }
+.leyenda { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; font-size: .9rem; }
+.leyenda i { display: inline-block; width: .9rem; height: .9rem; border-radius: .25rem; vertical-align: -.1rem; margin-right: .5rem; }
+
+@media (max-width: 575.98px) {
+  .agenda { padding: .75rem; }
+  .agenda-mes { font-size: 1.5rem; }
+  .agenda-periodo { font-size: 1.3rem; }
+  .dia { min-height: 4rem; align-items: center; }
+  .dia__etiquetas { display: none; }
+  .dia__contador { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .3rem; background: var(--noche); color: #fff; border-radius: 1rem; font-size: .75rem; }
+  .evento-dia { flex-direction: column; gap: .1rem; }
+}
