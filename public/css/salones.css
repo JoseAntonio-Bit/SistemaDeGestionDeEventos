@@ -1,0 +1,14 @@
+/* Vista de salones (reutiliza eventos.css para modales, botones y filtros) */
+.salon-card { background: #fff; border: 1px solid #dfe1ea; border-top: 3px solid var(--oro); border-radius: .5rem; overflow: hidden; height: 100%; display: flex; flex-direction: column; }
+.salon-card__imagen { position: relative; aspect-ratio: 16 / 10; background: #e8eaf1; }
+.salon-card__imagen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.salon-card__estado { position: absolute; top: .6rem; right: .6rem; }
+.salon-card__cuerpo { padding: 1rem 1.25rem .75rem; flex: 1; }
+.salon-card__cuerpo h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.6rem; color: var(--noche); margin: 0 0 .25rem; line-height: 1.15; }
+.salon-card__capacidad { color: var(--gris); margin: 0; }
+.salon-card__pie { display: flex; justify-content: flex-end; gap: .5rem; padding: .75rem 1.25rem; border-top: 1px solid #eceef4; }
+
+.sin-imagen { width: 100%; height: 100%; display: grid; place-items: center; text-align: center; color: var(--gris); font-size: .9rem;
+  background: repeating-linear-gradient(45deg, #eceef4, #eceef4 10px, #e4e6ee 10px, #e4e6ee 20px); }
+.vista-imagen { border: 1px solid #dfe1ea; border-radius: .4rem; overflow: hidden; aspect-ratio: 16 / 10; max-width: 20rem; background: #e8eaf1; }
+.vista-imagen img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -7,6 +7,7 @@ use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
 use App\Http\Controllers\PagoController;
+use App\Http\Controllers\SalonController;
 use App\Http\Controllers\SuperadministradorController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,5 +48,12 @@ foreach ($paneles as $rol => $controlador) {
 
         // Horarios ocupados de un salón en un día (solo horas) para avisar al crear o editar eventos.
         Route::get('disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
+
+        // Gestión de salones: solo existe para el superadministrador.
+        if ($rol === 'superadministrador') {
+            Route::resource('salones', SalonController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['salones' => 'salon']);
+        }
     });
 }

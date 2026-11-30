@@ -10,7 +10,7 @@ class Salon extends Model
 {
     protected $table = 'salones';
 
-    protected $fillable = ['nombre', 'capacidad', 'direccion', 'descripcion', 'margen_minutos', 'activo'];
+    protected $fillable = ['nombre', 'capacidad', 'direccion', 'descripcion', 'imagen', 'margen_minutos', 'activo'];
 
     protected function casts(): array
     {
@@ -19,6 +19,14 @@ class Salon extends Model
             'capacidad'      => 'integer',
             'margen_minutos' => 'integer',
         ];
+    }
+
+    /** Carpeta pública donde se guardan las fotos (public/img/salones). */
+    public const CARPETA_IMAGENES = 'img/salones';
+
+    public function imagenUrl(): ?string
+    {
+        return $this->imagen ? asset(self::CARPETA_IMAGENES . '/' . $this->imagen) : null;
     }
 
     public function eventos(): HasMany

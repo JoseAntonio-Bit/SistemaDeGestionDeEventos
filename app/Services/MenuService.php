@@ -15,6 +15,7 @@ class MenuService implements IMenuService
 
         $menuExtra = match ($slug) {
             Rol::SUPERADMINISTRADOR => [
+                ['etiqueta' => 'Salones',   'href' => $usuario->ruta('salones.index'), 'activo' => $activa('salones.*')],
                 ['etiqueta' => 'Usuarios',  'href' => '#', 'activo' => false],
                 ['etiqueta' => 'Auditoría', 'href' => '#', 'activo' => false],
             ],
