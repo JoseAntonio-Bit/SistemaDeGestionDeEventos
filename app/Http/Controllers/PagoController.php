@@ -2,20 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PagoAnulacionRequest;
 use App\Http\Requests\PagoRequest;
+use App\Interfaces\IAuditoriaService;
 use App\Interfaces\IPagoService;
+use App\Models\Bitacora;
 use App\Models\Evento;
 use App\Models\Pago;
 use App\Models\Rol;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /** Pagos y adeudos para los 3 roles; cada uno ve únicamente lo suyo (User::idsVisibles). */
 class PagoController extends Controller
 {
-    public function __construct(private readonly IPagoService $servicio)
-    {
+    public function __construct(
+        private readonly IPagoService $servicio,
+        private readonly IAuditoriaService $auditoria,
+    ) {
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -42,6 +49,7 @@ class PagoController extends Controller
             'resumen'        => $this->servicio->resumen($usuario),
             'metodos'        => Pago::METODOS,
             'verResponsable' => ! $usuario->tieneRol(Rol::GESTOR),
+            'puedeAnular'    => ! $usuario->tieneRol(Rol::GESTOR),
         ]);
     }
 
@@ -64,6 +72,41 @@ class PagoController extends Controller
             . $this->cierre($r);
 
         return back()->with('exito', $mensaje);
+    }
+
+    public function anular(PagoAnulacionRequest $request, Pago $pago): RedirectResponse
+    {
+        $r = $this->servicio->anular($request->user(), $pago, $request->validated('motivo_anulacion'));
+
+        $mensaje = 'Pago de $' . number_format($r['monto_anterior'], 2) . " anulado en «{$pago->evento->nombre}»."
+            . $this->cierre($r);
+
+        return back()->with('exito', $mensaje);
+    }
+
+    /** Movimientos de un pago (de la bitácora). Incluye pagos anulados, por eso no usa el binding del modelo. */
+    public function historial(int $id): JsonResponse
+    {
+        $pago = Pago::withoutGlobalScopes()->with('evento:id,nombre')->findOrFail($id);
+        Gate::authorize('historial', $pago);
+
+        $movimientos = $this->auditoria->historialDe('pago', $pago->id)->map(fn (Bitacora $b) => [
+            'fecha'       => $b->created_at->format('d/m/Y H:i'),
+            'usuario'     => ($b->usuario_nombre ?? 'Sistema') . ($b->usuario_rol ? ' (' . ucfirst($b->usuario_rol) . ')' : ''),
+            'accion'      => Bitacora::etiquetaAccion($b->accion),
+            'descripcion' => $b->descripcion,
+            'motivo'      => $b->motivo,
+            'cambios'     => $b->cambios(),
+        ])->values();
+
+        return response()->json([
+            'pago' => [
+                'evento'  => $pago->evento->nombre,
+                'monto'   => '$' . number_format((float) $pago->monto, 2),
+                'anulado' => $pago->estaAnulado(),
+            ],
+            'movimientos' => $movimientos,
+        ]);
     }
 
     /** Frase final del mensaje: saldo restante o liquidación, y cambio de estado si lo hubo. */

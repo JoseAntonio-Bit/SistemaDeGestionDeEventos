@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Interfaces\IAuditoriaService;
 use App\Interfaces\IDisponibilidadService;
 use App\Interfaces\IEventoService;
+use App\Models\Bitacora;
 use App\Models\Cliente;
 use App\Models\Evento;
 use App\Models\Salon;
@@ -16,8 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 class EventoService implements IEventoService
 {
-    public function __construct(private readonly IDisponibilidadService $disponibilidad)
-    {
+    public function __construct(
+        private readonly IDisponibilidadService $disponibilidad,
+        private readonly IAuditoriaService $auditoria,
+    ) {
     }
 
     public function listar(User $usuario, ?string $buscar, ?string $estado, int $porPagina = 10): LengthAwarePaginator
@@ -52,17 +56,30 @@ class EventoService implements IEventoService
 
             $this->verificarDisponibilidad($usuario, $campos, null);
 
-            return Evento::create([
+            $evento = Evento::create([
                 ...$campos,
                 'cliente_id' => $this->resolverCliente($usuario, $datos),
                 'creado_por' => $usuario->id,
             ]);
+
+            $this->auditoria->registrar(
+                accion: 'evento.creado',
+                descripcion: "Evento «{$evento->nombre}» creado",
+                entidadTipo: 'evento',
+                entidadId: $evento->id,
+                despues: $this->instantanea($evento),
+                usuario: $usuario,
+            );
+
+            return $evento;
         });
     }
 
     public function actualizar(User $usuario, Evento $evento, array $datos): Evento
     {
         return DB::transaction(function () use ($usuario, $evento, $datos) {
+            $antes = $this->instantanea($evento);
+
             $evento->fill($this->camposDelEvento($datos));
 
             // Solo se revisa el choque si cambió algo que afecta la agenda (o si se reactiva un evento cancelado);
@@ -77,13 +94,55 @@ class EventoService implements IEventoService
             $evento->cliente_id = $this->resolverCliente($usuario, $datos);
             $evento->save();
 
+            $evento->unsetRelation('cliente')->unsetRelation('salon');
+            [$cambiosAntes, $cambiosDespues] = Bitacora::diferencias($antes, $this->instantanea($evento));
+
+            if ($cambiosDespues) {
+                $this->auditoria->registrar(
+                    accion: 'evento.modificado',
+                    descripcion: "Evento «{$evento->nombre}» modificado",
+                    entidadTipo: 'evento',
+                    entidadId: $evento->id,
+                    antes: $cambiosAntes,
+                    despues: $cambiosDespues,
+                    usuario: $usuario,
+                );
+            }
+
             return $evento;
         });
     }
 
     public function eliminar(Evento $evento): void
     {
-        $evento->delete();
+        DB::transaction(function () use ($evento) {
+            $this->auditoria->registrar(
+                accion: 'evento.eliminado',
+                descripcion: "Evento «{$evento->nombre}» eliminado",
+                entidadTipo: 'evento',
+                entidadId: $evento->id,
+                antes: $this->instantanea($evento),
+            );
+
+            $evento->delete();
+        });
+    }
+
+    /** Datos del evento tal como se guardan en la bitácora (con nombres, no ids). */
+    private function instantanea(Evento $evento): array
+    {
+        $evento->loadMissing(['cliente:id,nombre', 'salon:id,nombre']);
+
+        return [
+            'nombre'      => $evento->nombre,
+            'cliente'     => $evento->cliente?->nombre,
+            'lugar'       => $evento->salon ? $evento->salon->nombre : 'Externo: ' . ($evento->lugar ?: 'sin definir'),
+            'inicio'      => $evento->fecha_inicio?->format('d/m/Y H:i'),
+            'fin'         => $evento->fecha_fin?->format('d/m/Y H:i'),
+            'estado'      => $evento->estado,
+            'costo_total' => (string) $evento->costo_total,
+            'descripcion' => $evento->descripcion,
+        ];
     }
 
     private function camposDelEvento(array $datos): array

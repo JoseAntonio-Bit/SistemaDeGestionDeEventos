@@ -36,7 +36,7 @@ class DatosDemoSeeder extends Seeder
         $this->salones = Salon::query()->activos()->orderBy('id')->get();
         $this->disponibilidad = app(IDisponibilidadService::class);
 
-        Pago::query()->delete();
+        Pago::withoutGlobalScopes()->delete();   // incluye los anulados
         Evento::withTrashed()->forceDelete();
         Cliente::query()->delete();
 

@@ -17,7 +17,7 @@ class MenuService implements IMenuService
             Rol::SUPERADMINISTRADOR => [
                 ['etiqueta' => 'Salones',   'href' => $usuario->ruta('salones.index'), 'activo' => $activa('salones.*')],
                 ['etiqueta' => 'Usuarios',  'href' => '#', 'activo' => false],
-                ['etiqueta' => 'Auditoría', 'href' => '#', 'activo' => false],
+                ['etiqueta' => 'Auditoría', 'href' => $usuario->ruta('auditoria.index'), 'activo' => $activa('auditoria.*')],
             ],
             Rol::ADMINISTRADOR => [
                 ['etiqueta' => 'Gestores', 'href' => '#', 'activo' => false],

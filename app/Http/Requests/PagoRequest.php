@@ -30,6 +30,8 @@ class PagoRequest extends FormRequest
             'fecha_pago' => ['required', 'date', 'before_or_equal:today'],
             'referencia' => ['nullable', 'string', 'max:255'],
             'notas'      => ['nullable', 'string', 'max:1000'],
+            // Al corregir un pago es obligatorio explicar por qué; queda en la bitácora.
+            'motivo'     => [Rule::requiredIf(fn () => $this->route('pago') instanceof Pago), 'nullable', 'string', 'min:5', 'max:500],
         ];
     }
 
@@ -47,6 +49,9 @@ class PagoRequest extends FormRequest
             'fecha_pago.before_or_equal' => 'La fecha del pago no puede ser futura.',
             'referencia.max'            => 'La referencia no puede pasar de 255 caracteres.',
             'notas.max'                 => 'Las notas no pueden pasar de 1000 caracteres.',
+            'motivo.required'           => 'Explica por qué se modifica el pago (queda en la bitácora).',
+            'motivo.min'                => 'El motivo debe tener al menos 5 caracteres.',
+            'motivo.max'                => 'El motivo no puede pasar de 500 caracteres.',
         ];
     }
 }

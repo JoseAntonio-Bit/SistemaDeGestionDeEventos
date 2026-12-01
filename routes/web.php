@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdministradorController;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\EventoController;
@@ -41,6 +42,8 @@ foreach ($paneles as $rol => $controlador) {
         Route::get('pagos', [PagoController::class, 'index'])->name('pagos.index');
         Route::post('pagos/{evento}', [PagoController::class, 'store'])->name('pagos.store');
         Route::put('pagos/{pago}', [PagoController::class, 'update'])->name('pagos.update');
+        Route::post('pagos/{pago}/anular', [PagoController::class, 'anular'])->name('pagos.anular');
+        Route::get('pagos/{id}/historial', [PagoController::class, 'historial'])->whereNumber('id')->name('pagos.historial');
 
         // Agenda: calendario mensual y su fuente de datos (JSON).
         Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
@@ -49,8 +52,10 @@ foreach ($paneles as $rol => $controlador) {
         // Horarios ocupados de un salón en un día (solo horas) para avisar al crear o editar eventos.
         Route::get('disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
 
-        // Gestión de salones: solo existe para el superadministrador.
+        // Gestión de salones y auditoría: solo existen para el superadministrador.
         if ($rol === 'superadministrador') {
+            Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
+
             Route::resource('salones', SalonController::class)
                 ->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['salones' => 'salon']);

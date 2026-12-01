@@ -2,18 +2,25 @@
 
 namespace App\Services;
 
+use App\Interfaces\IAuditoriaService;
 use App\Interfaces\ISalonService;
+use App\Models\Bitacora;
 use App\Models\Salon;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class SalonService implements ISalonService
 {
+    public function __construct(private readonly IAuditoriaService $auditoria)
+    {
+    }
+
     public function activos(): Collection
     {
         return Salon::query()->activos()->orderBy('nombre')->get(['id', 'nombre']);
@@ -33,7 +40,19 @@ class SalonService implements ISalonService
         $archivo = $imagen ? $this->guardarImagen($imagen) : null;
 
         try {
-            return Salon::create($this->campos($datos) + ['imagen' => $archivo]);
+            return DB::transaction(function () use ($datos, $archivo) {
+                $salon = Salon::create($this->campos($datos) + ['imagen' => $archivo]);
+
+                $this->auditoria->registrar(
+                    accion: 'salon.creado',
+                    descripcion: "Salón «{$salon->nombre}» creado",
+                    entidadTipo: 'salon',
+                    entidadId: $salon->id,
+                    despues: $this->instantanea($salon),
+                );
+
+                return $salon;
+            });
         } catch (Throwable $e) {
             $this->borrarImagen($archivo);   // no dejar fotos huérfanas si falla el guardado
             throw $e;
@@ -53,7 +72,22 @@ class SalonService implements ISalonService
         }
 
         try {
-            $salon->update($campos);
+            DB::transaction(function () use ($salon, $campos) {
+                $antes = $this->instantanea($salon);
+                $salon->update($campos);
+                [$cambiosAntes, $cambiosDespues] = Bitacora::diferencias($antes, $this->instantanea($salon));
+
+                if ($cambiosDespues) {
+                    $this->auditoria->registrar(
+                        accion: 'salon.modificado',
+                        descripcion: "Salón «{$salon->nombre}» modificado",
+                        entidadTipo: 'salon',
+                        entidadId: $salon->id,
+                        antes: $cambiosAntes,
+                        despues: $cambiosDespues,
+                    );
+                }
+            });
         } catch (Throwable $e) {
             $this->borrarImagen($nueva);
             throw $e;
@@ -80,8 +114,33 @@ class SalonService implements ISalonService
         }
 
         $imagen = $salon->imagen;
-        $salon->delete();
+
+        DB::transaction(function () use ($salon) {
+            $this->auditoria->registrar(
+                accion: 'salon.eliminado',
+                descripcion: "Salón «{$salon->nombre}» eliminado",
+                entidadTipo: 'salon',
+                entidadId: $salon->id,
+                antes: $this->instantanea($salon),
+            );
+
+            $salon->delete();
+        });
+
         $this->borrarImagen($imagen);
+    }
+
+    private function instantanea(Salon $salon): array
+    {
+        return [
+            'nombre'         => $salon->nombre,
+            'capacidad'      => $salon->capacidad,
+            'direccion'      => $salon->direccion,
+            'descripcion'    => $salon->descripcion,
+            'margen_minutos' => $salon->margen_minutos,
+            'activo'         => (bool) $salon->activo,
+            'imagen'         => $salon->imagen,
+        ];
     }
 
     private function campos(array $datos): array

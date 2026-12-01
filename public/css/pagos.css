@@ -15,3 +15,13 @@
 .pago-resumen dt { color: var(--gris); font-weight: 500; }
 .pago-resumen dd { margin: 0; }
 #nota-restante { min-height: 1.4rem; }
+
+/* Historial de movimientos de un pago (modal) y filas anuladas */
+.mov { border-left: 3px solid var(--oro); background: #f7f8fb; padding: .55rem .8rem; margin-bottom: .75rem; border-radius: 0 .3rem .3rem 0; }
+.mov__titulo { font-weight: 600; color: var(--noche); }
+.mov__meta { color: var(--gris); font-size: .85rem; }
+.mov__motivo { margin: .25rem 0 0; }
+.mov__cambios { width: 100%; font-size: .88rem; margin-top: .4rem; }
+.mov__cambios th { color: var(--gris); font-weight: 500; text-align: left; padding-right: .75rem; }
+.fila-anulada td { color: var(--gris); }
+.fila-anulada .monto-anulado { text-decoration: line-through; }

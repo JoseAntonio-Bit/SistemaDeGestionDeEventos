@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\CredencialesInvalidasException;
 use App\Exceptions\CuentaBloqueadaException;
 use App\Exceptions\CuentaInactivaException;
+use App\Interfaces\IAuditoriaService;
 use App\Interfaces\IAuthService;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,10 @@ class AuthService implements IAuthService
 {
     public const MAX_INTENTOS = 5;
     public const MINUTOS_BLOQUEO = 3;
+
+    public function __construct(private readonly IAuditoriaService $auditoria)
+    {
+    }
 
     public function iniciarSesion(string $email, string $password, bool $recordar = false): User
     {
@@ -42,6 +47,15 @@ class AuthService implements IAuthService
                     'bloqueado_hasta'   => now()->addMinutes(self::MINUTOS_BLOQUEO),
                 ])->save();
 
+                $this->auditoria->registrar(
+                    accion: 'cuenta.bloqueada',
+                    descripcion: 'La cuenta de ' . $usuario->email . ' se bloqueó ' . self::MINUTOS_BLOQUEO
+                        . ' minutos por ' . self::MAX_INTENTOS . ' intentos fallidos de contraseña',
+                    entidadTipo: 'usuario',
+                    entidadId: $usuario->id,
+                    usuario: $usuario,
+                );
+
                 throw new CuentaBloqueadaException(self::MINUTOS_BLOQUEO * 60);
             }
 
@@ -58,11 +72,29 @@ class AuthService implements IAuthService
 
         Auth::login($usuario, $recordar);
 
+        $this->auditoria->registrar(
+            accion: 'sesion.iniciada',
+            descripcion: 'Inició sesión',
+            entidadTipo: 'usuario',
+            entidadId: $usuario->id,
+            usuario: $usuario,
+        );
+
         return $usuario;
     }
 
     public function cerrarSesion(): void
     {
+        if ($usuario = Auth::user()) {
+            $this->auditoria->registrar(
+                accion: 'sesion.cerrada',
+                descripcion: 'Cerró sesión',
+                entidadTipo: 'usuario',
+                entidadId: $usuario->id,
+                usuario: $usuario,
+            );
+        }
+
         Auth::logout();
     }
 }
