@@ -32,6 +32,7 @@ class UsuarioSeeder extends Seeder
             'password'   => $hash,
             'rol_id'     => $roles[Rol::SUPERADMINISTRADOR],
             'activo'     => true,
+            'activado_at' => now(),
             'creado_por' => null,
         ]);
 
@@ -41,6 +42,7 @@ class UsuarioSeeder extends Seeder
                 'password'   => $hash,
                 'rol_id'     => $roles[Rol::ADMINISTRADOR],
                 'activo'     => true,
+                'activado_at' => now(),
                 'creado_por' => $super->id,
             ]);
 
@@ -52,6 +54,7 @@ class UsuarioSeeder extends Seeder
                     'password'   => $hash,
                     'rol_id'     => $roles[Rol::GESTOR],
                     'activo'     => true,
+                    'activado_at' => now(),
                     'creado_por' => $admin->id,
                 ]);
             }

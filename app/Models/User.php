@@ -11,7 +11,7 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    protected $fillable = ['nombre', 'email', 'password', 'rol_id', 'activo', 'creado_por'];
+    protected $fillable = ['nombre', 'email', 'password', 'rol_id', 'activo', 'creado_por', 'activado_at'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -21,6 +21,7 @@ class User extends Authenticatable
             'password'        => 'hashed',   // siempre se guarda con hash (bcrypt)
             'activo'          => 'boolean',
             'bloqueado_hasta' => 'datetime',
+            'activado_at'     => 'datetime',
         ];
     }
 
@@ -48,6 +49,12 @@ class User extends Authenticatable
     {
         return $this->usuariosCreados()
             ->whereHas('rol', fn ($q) => $q->where('slug', Rol::GESTOR));
+    }
+
+    /** Enlaces de invitación o restablecimiento de contraseña pendientes. */
+    public function tokensCuenta(): HasMany
+    {
+        return $this->hasMany(TokenCuenta::class, 'user_id');
     }
 
     public function eventos(): HasMany
@@ -81,6 +88,24 @@ class User extends Authenticatable
     public function ruta(string $nombre, mixed $parametros = []): string
     {
         return route($this->rol->slug . '.' . $nombre, $parametros);
+    }
+
+    // ---------- Estado de la cuenta ----------
+
+    /** Invitada pero sin activar: la persona todavía no crea su contraseña. */
+    public function estaPendiente(): bool
+    {
+        return $this->activado_at === null;
+    }
+
+    /** 'pendiente' | 'activa' | 'desactivada' */
+    public function estadoCuenta(): string
+    {
+        return match (true) {
+            $this->estaPendiente() => 'pendiente',
+            ! $this->activo        => 'desactivada',
+            default                => 'activa',
+        };
     }
 
     // ---------- Sesión / bloqueo ----------

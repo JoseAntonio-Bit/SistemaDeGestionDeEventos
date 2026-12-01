@@ -9,7 +9,7 @@
 
 @section('contenido')
     @php
-        $colores = ['pago' => 'text-bg-warning', 'evento' => 'text-bg-primary', 'salon' => 'text-bg-info', 'acceso' => 'text-bg-secondary'];
+        $colores = ['pago' => 'text-bg-warning', 'evento' => 'text-bg-primary', 'salon' => 'text-bg-info', 'acceso' => 'text-bg-secondary', 'usuario' => 'text-bg-dark'];
     @endphp
 
     <div class="encabezado mb-4">

@@ -5,12 +5,13 @@ namespace App\Services;
 use App\Interfaces\ISuperadministradorService;
 use App\Models\Rol;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class SuperadministradorService extends PanelServiceBase implements ISuperadministradorService
 {
     protected function acciones(): array
     {
-        return [['etiqueta' => 'Dar de alta usuario', 'href' => '#', 'principal' => false]];
+        return [['etiqueta' => 'Dar de alta usuario', 'href' => Auth::user()->ruta('usuarios.index', ['nuevo' => 1]), 'principal' => false]];
     }
 
     /** Un renglón por administrador con el total de su equipo (él + sus gestores). */

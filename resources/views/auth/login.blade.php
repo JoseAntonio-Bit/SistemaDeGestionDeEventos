@@ -74,7 +74,7 @@
                     <button type="submit" class="btn btn-oro w-100" id="btn-entrar">Entrar</button>
                 </form>
 
-                <p class="login-pie">¿Sin cuenta o con problemas para entrar? Pide ayuda a un administrador.</p>
+                <p class="login-pie">¿Olvidaste tu contraseña o no tienes cuenta? Pide a tu administrador que te envíe un enlace por correo.</p>
             </main>
         </section>
     </div>

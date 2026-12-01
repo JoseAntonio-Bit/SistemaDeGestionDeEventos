@@ -22,6 +22,7 @@ class Bitacora extends Model
         'evento'  => 'Eventos',
         'salon'   => 'Salones',
         'acceso'  => 'Accesos',
+        'usuario' => 'Usuarios',
     ];
 
     /** [módulo => [acción => etiqueta]] */
@@ -47,6 +48,16 @@ class Bitacora extends Model
             'sesion.cerrada'    => 'Cierre de sesión',
             'cuenta.bloqueada'  => 'Cuenta bloqueada',
         ],
+        'usuario' => [
+            'usuario.creado'                   => 'Cuenta creada',
+            'usuario.modificado'               => 'Cuenta modificada',
+            'usuario.activado'                 => 'Cuenta activada',
+            'usuario.desactivado'              => 'Cuenta desactivada',
+            'usuario.invitacion_enviada'       => 'Invitación enviada',
+            'usuario.invitacion_cancelada'     => 'Invitación cancelada',
+            'usuario.restablecimiento_enviado' => 'Enlace de restablecimiento enviado',
+            'usuario.contrasena_establecida'   => 'Contraseña establecida',
+        ],
     ];
 
     private const ETIQUETAS_CAMPOS = [
@@ -54,6 +65,7 @@ class Bitacora extends Model
         'estado' => 'Estado', 'costo_total' => 'Costo total', 'descripcion' => 'Descripción',
         'monto' => 'Monto', 'metodo' => 'Método', 'fecha_pago' => 'Fecha del pago', 'referencia' => 'Referencia', 'notas' => 'Notas',
         'capacidad' => 'Capacidad', 'direccion' => 'Dirección', 'margen_minutos' => 'Margen (min)', 'activo' => 'Activo', 'imagen' => 'Imagen',
+        'email' => 'Correo', 'rol' => 'Rol', 'administrador' => 'Administrador responsable',
     ];
 
     protected static function booted(): void

@@ -16,11 +16,11 @@ class MenuService implements IMenuService
         $menuExtra = match ($slug) {
             Rol::SUPERADMINISTRADOR => [
                 ['etiqueta' => 'Salones',   'href' => $usuario->ruta('salones.index'), 'activo' => $activa('salones.*')],
-                ['etiqueta' => 'Usuarios',  'href' => '#', 'activo' => false],
+                ['etiqueta' => 'Usuarios',  'href' => $usuario->ruta('usuarios.index'), 'activo' => $activa('usuarios.*')],
                 ['etiqueta' => 'Auditoría', 'href' => $usuario->ruta('auditoria.index'), 'activo' => $activa('auditoria.*')],
             ],
             Rol::ADMINISTRADOR => [
-                ['etiqueta' => 'Gestores', 'href' => '#', 'activo' => false],
+                ['etiqueta' => 'Gestores', 'href' => $usuario->ruta('usuarios.index'), 'activo' => $activa('usuarios.*')],
             ],
             default => [],
         };

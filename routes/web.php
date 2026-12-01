@@ -4,11 +4,13 @@ use App\Http\Controllers\AdministradorController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GestorController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\SalonController;
+use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\SuperadministradorController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +23,14 @@ Route::middleware('invitado')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Enlaces de los correos (invitación y restablecimiento de contraseña). Públicos, de un solo uso y con límite de intentos.
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/cuenta/activar/{token}', [CuentaController::class, 'mostrar'])
+        ->where('token', '[A-Za-z0-9]{64}')->name('cuenta.activar');
+    Route::post('/cuenta/activar/{token}', [CuentaController::class, 'guardar'])
+        ->where('token', '[A-Za-z0-9]{64}')->name('cuenta.activar.guardar');
+});
 
 // Un grupo por rol: cada middleware deja pasar únicamente a su rol.
 // Nombres de ruta: {rol}.panel, {rol}.eventos.index, {rol}.eventos.store, etc.
@@ -51,6 +61,18 @@ foreach ($paneles as $rol => $controlador) {
 
         // Horarios ocupados de un salón en un día (solo horas) para avisar al crear o editar eventos.
         Route::get('disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
+
+        // Alta y administración de cuentas: superadministrador (todas) y administrador (sus gestores).
+        if (in_array($rol, ['superadministrador', 'administrador'], true)) {
+            Route::get('usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::post('usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+            Route::put('usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update');
+            Route::post('usuarios/{usuario}/activar', [UsuarioController::class, 'activar'])->name('usuarios.activar');
+            Route::post('usuarios/{usuario}/desactivar', [UsuarioController::class, 'desactivar'])->name('usuarios.desactivar');
+            Route::post('usuarios/{usuario}/invitacion', [UsuarioController::class, 'reenviarInvitacion'])->name('usuarios.invitacion');
+            Route::delete('usuarios/{usuario}/invitacion', [UsuarioController::class, 'cancelarInvitacion'])->name('usuarios.invitacion.cancelar');
+            Route::post('usuarios/{usuario}/restablecer', [UsuarioController::class, 'restablecer'])->name('usuarios.restablecer');
+        }
 
         // Gestión de salones y auditoría: solo existen para el superadministrador.
         if ($rol === 'superadministrador') {

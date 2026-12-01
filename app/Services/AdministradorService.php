@@ -4,12 +4,13 @@ namespace App\Services;
 
 use App\Interfaces\IAdministradorService;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class AdministradorService extends PanelServiceBase implements IAdministradorService
 {
     protected function acciones(): array
     {
-        return [['etiqueta' => 'Dar de alta gestor', 'href' => '#', 'principal' => false]];
+        return [['etiqueta' => 'Dar de alta gestor', 'href' => Auth::user()->ruta('usuarios.index', ['nuevo' => 1]), 'principal' => false]];
     }
 
     /** Ingresos de sus propios eventos vs. los de sus gestores. */
